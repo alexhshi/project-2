@@ -81,7 +81,7 @@ Run these commands from the project root, where `.env` is located:
 
 ```sh
 mvn clean verify
-java -jar target/project_0-1.0-SNAPSHOT.jar
+java -jar target/project_1-1.0-SNAPSHOT.jar
 ```
 
 The build produces a runnable JAR containing its dependencies. In IntelliJ, you can also run `org.example.Main` with the project root as the working directory.
@@ -92,7 +92,7 @@ The home menu lets users register as customers or log in. `ConsoleController` re
 
 Run [sample-data.sql](../src/main/resources/db/sample-data.sql) as a SQL script in DBeaver against the same database/schema as the application. It adds two fictional customers, `sample.ava` and `sample.noah`, with four accounts: approved balances of $1,250.00 and $500.00, one pending application, and one denied application. Both application logins use the demo password `SampleBank2026!`; the SQL stores compatible salted PBKDF2 hashes. Re-running preserves existing sample accounts and balances. It does not create the presentation logins.
 
-To restart the presentation, exit the application and execute [reset-presentation.sql](../src/main/resources/db/reset-presentation.sql) as a complete SQL script. It replaces `present.employee`, `present.taylor`, `present.david`, and their exclusively owned accounts/ownership links, including practice balances. It then prepares only Taylor (`present.taylor`, password `PresentBank2026!`) and a PENDING application at $0. Create `present.employee` and `present.david` live during the presentation. You can also run `java -cp target/project_0-1.0-SNAPSHOT.jar scripts/ResetPresentation.java` from the project folder; it uses `.env` and prints the current account IDs. It checks roles/emails and refuses accounts involving outside customers. Master and sample logins remain. Repeating the reset restores this starting state; IDs continue increasing. If a SQL script fails and the editor remains in a failed transaction, run `ROLLBACK;` before retrying.
+To restart the presentation, exit the application and execute [reset-presentation.sql](../src/main/resources/db/reset-presentation.sql) as a complete SQL script. It replaces `present.employee`, `present.taylor`, `present.david`, and their exclusively owned accounts/ownership links, including practice balances. It then prepares only Taylor (`present.taylor`, password `PresentBank2026!`) and a PENDING application at $0. Create `present.employee` and `present.david` live during the presentation. You can also run `java -cp target/project_1-1.0-SNAPSHOT.jar scripts/ResetPresentation.java` from the project folder; it uses `.env` and prints the current account IDs. It checks roles/emails and refuses accounts involving outside customers. Master and sample logins remain. Repeating the reset restores this starting state; IDs continue increasing. If a SQL script fails and the editor remains in a failed transaction, run `ROLLBACK;` before retrying.
 
 To apply for a joint account, both customers first register. The applicant chooses **6. Apply for a joint account** and enters the other customer's username. Both customers can see the same pending account. Once an employee approves it, either owner can deposit, withdraw, or transfer from its shared balance. Account lists show the applicant and all owner usernames.
 
@@ -101,7 +101,7 @@ To apply for a joint account, both customers first register. The applicant choos
 Start the application normally:
 
 ```sh
-java -jar target/project_0-1.0-SNAPSHOT.jar
+java -jar target/project_1-1.0-SNAPSHOT.jar
 ```
 
 Startup creates the configured master employee if that username is unused. The master is a normal `EMPLOYEE` account, not a separate role or a login bypass. Its application password is stored in `bank_users.password_hash` as a salted hash. On later starts, the configured credentials must match the existing employee: startup never resets a password or promotes an existing customer.
@@ -172,7 +172,7 @@ A separate live AWS RDS smoke test verifies JDBC/TLS connectivity, customer and 
 To run the live check again after building the JAR and applying both SQL scripts:
 
 ```sh
-java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
+java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
 ```
 
 The live check uses `.env`, requires permission to create a schema, and exercises committed writes in a separate temporary schema that it removes afterward. It also tests joint ownership, the actual stored-procedure call, and rollback when a co-owner is rejected.
@@ -186,7 +186,7 @@ Follow [the five-minute presentation guide](PRESENTATION_SCRIPT.md), designed to
 The isolated rehearsal uses the reset SQL, two real application processes, and a temporary RDS schema. It also checks reset identity/ownership guards and repeated resets, then removes the temporary schema and credentials. Run it after building:
 
 ```sh
-java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
+java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
 ```
 
 See [rehearsal results](PRESENTATION_REHEARSAL_RESULTS.md). These checks verify behavior; the guide's timings are a pacing target for your manual practice.

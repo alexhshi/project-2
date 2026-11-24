@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Rehearses David's exact presentation through the real packaged Main application.
  *
  * Run from the project root after mvn clean verify:
- * java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
+ * java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
  *
  * The configured RDS database is used, but all rehearsal writes are confined to a
  * newly created, verified bank_present_<32 hex> schema. A temporary .env selects
@@ -112,7 +112,7 @@ public final class RdsPresentationRehearsal {
     }
 
     private void run() throws Exception {
-        require(Files.isRegularFile(target.resolve("project_0-1.0-SNAPSHOT.jar")), "build the application JAR first");
+        require(Files.isRegularFile(target.resolve("project_1-1.0-SNAPSHOT.jar")), "build the application JAR first");
         require(!Files.exists(marker), "resolve the previous presentation recovery marker first");
         require(!Files.exists(target.resolve("rds-smoke-schema.txt")), "resolve the banking smoke recovery marker first");
         preflight();
@@ -225,7 +225,7 @@ public final class RdsPresentationRehearsal {
         if (!Files.isRegularFile(java)) java = Paths.get(System.getProperty("java.home"), "bin", "java");
         require(Files.isRegularFile(java), "Java executable exists");
         ProcessBuilder builder = new ProcessBuilder(java.toString(), "-jar",
-                target.resolve("project_0-1.0-SNAPSHOT.jar").toAbsolutePath().toString());
+                target.resolve("project_1-1.0-SNAPSHOT.jar").toAbsolutePath().toString());
         builder.directory(fixture.toFile());
         builder.redirectErrorStream(true);
         activeChild = builder.start();

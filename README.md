@@ -6,8 +6,8 @@ This repository starts from [Project 0](https://github.com/d4hy/project_0), pres
 
 - See [the two-person work plan](docs/TEAM_WORK_PLAN.md) for ownership, integration steps, and acceptance checks.
 - Follow the training repository's `examples/week_2/springdemo` patterns for REST controllers, services, JPA repositories/entities, and request/response DTOs. The work plan separates inherited features from migration work and new requirements.
-- See [Project 0's original README](docs/PROJECT_0_README.md) for the inherited build and console instructions. Other inherited documentation and scripts also describe Project 0 until updated.
-- The Maven artifact is still named `project_0`; rename it during the Spring Boot setup and update the related run instructions and scripts together.
+- See [Project 0's original README](docs/PROJECT_0_README.md) for the inherited build and console instructions. The build and run commands use the Project 1 artifact name; the inherited application instructions still describe the console app.
+- The Maven artifact is named `project_1`; the packaged application is `target/project_1-1.0-SNAPSHOT.jar`.
 - Local credentials and build output are excluded. Configure a separate Project 1 database or schema when integrating PostgreSQL/RDS.
 
 # Description

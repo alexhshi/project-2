@@ -9,9 +9,9 @@ Use it after database setup, JDBC changes, or changes to the banking flows when 
 | Command | Purpose | Database used |
 |---|---|---|
 | `mvn clean verify` | Runs the 65 service-layer JUnit/Mockito tests, builds the JAR, and checks JaCoCo coverage | None; service dependencies are mocked |
-| `java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java` | Runs this manual live integration check | PostgreSQL configured by `.env` |
-| `java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java` | Rehearses the exact presentation in two application processes, verifies results, and removes its test records | Separate temporary schema in the configured PostgreSQL database |
-| `java -jar target/project_0-1.0-SNAPSHOT.jar` | Starts the banking application for interactive use | The configured PostgreSQL database |
+| `java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java` | Runs this manual live integration check | PostgreSQL configured by `.env` |
+| `java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java` | Rehearses the exact presentation in two application processes, verifies results, and removes its test records | Separate temporary schema in the configured PostgreSQL database |
+| `java -jar target/project_1-1.0-SNAPSHOT.jar` | Starts the banking application for interactive use | The configured PostgreSQL database |
 
 The smoke script runs separately from the automated JUnit suite and does not update the JaCoCo report. Its persistence checks use fresh JDBC connections within one Java process; they do not restart the application process or RDS instance.
 
@@ -37,7 +37,7 @@ mvn clean verify
 Then run the script from the same project-root terminal:
 
 ```powershell
-java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
+java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
 ```
 
 It reads connection settings automatically and needs no interactive input. Run one smoke check at a time. Allow a few minutes for the live database calls to finish.

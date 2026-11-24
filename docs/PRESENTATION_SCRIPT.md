@@ -15,7 +15,7 @@ from the screen wherever these notes say A, D, or J.
 Open Windows Terminal/PowerShell. Change to your project folder:
 
 ```powershell
-cd "E:\Coding stuff\Revature Paid Training\project_0"
+cd "E:\Coding stuff\Revature Paid Training\project_1"
 ```
 
 If the demo is already prepared, skip the build and reset below and go straight
@@ -30,7 +30,7 @@ mvn verify
 Expected: `BUILD SUCCESS`. Then prepare Taylor and remove the previous demo run:
 
 ```powershell
-java -cp target/project_0-1.0-SNAPSHOT.jar scripts/ResetPresentation.java
+java -cp target/project_1-1.0-SNAPSHOT.jar scripts/ResetPresentation.java
 ```
 
 Expected: only `present.taylor` is prepared, with one PENDING application at $0.
@@ -44,9 +44,9 @@ though the old accounts, balances, and approval decisions have been cleared.
 If the banking app is already running, exit it first.
 
 ```powershell
-cd "E:\Coding stuff\Revature Paid Training\project_0"
+cd "E:\Coding stuff\Revature Paid Training\project_1"
 cls
-java -jar target/project_0-1.0-SNAPSHOT.jar
+java -jar target/project_1-1.0-SNAPSHOT.jar
 ```
 
 Expected: `Welcome to Console Bank` and the home menu.
@@ -570,7 +570,7 @@ Goodbye.
 **Run in the same PowerShell terminal:**
 
 ```powershell
-java -jar target/project_0-1.0-SNAPSHOT.jar
+java -jar target/project_1-1.0-SNAPSHOT.jar
 ```
 
 **Expected result:**
@@ -645,7 +645,7 @@ same registrations, banking operations, and restart in an isolated RDS schema.
 It removes its test schema and temporary credentials afterward.
 
 ```powershell
-java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
+java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
 ```
 
 | Checkpoint | Personal A | Joint J |

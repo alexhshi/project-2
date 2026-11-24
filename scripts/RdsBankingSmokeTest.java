@@ -45,7 +45,7 @@ import java.util.UUID;
  * <p>Run from the project root with JDK 11 or newer after building the application
  * JAR and applying both {@code schema.sql} and {@code procedures.sql}:
  * <pre>{@code
- * java -cp target/project_0-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
+ * java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsBankingSmokeTest.java
  * }</pre>
  *
  * <p>Connection settings come only from the required {@code .env} file in the
