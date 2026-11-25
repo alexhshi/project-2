@@ -1,6 +1,6 @@
 /**
- * Database entities shared by the Controller, Service, and Repository layers.
- * UserEntity represents bank_users; AccountEntity represents bank_accounts.
- * Role and AccountStatus describe the values stored on those entities.
+ * UserEntity maps bank_users through JPA. AccountEntity is an inherited account
+ * data object awaiting migration. Controllers return DTOs rather than entities.
+ * Role and AccountStatus describe persisted role and account-state values.
  */
 package org.example.entity;

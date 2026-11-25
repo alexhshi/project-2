@@ -2,6 +2,8 @@
 
 Scope comes from the Project 1 assignment in the root README. Use the training repository's `examples/week_2/springdemo` as the reference for the Spring Boot structure. Reuse Project 0's banking rules and tests wherever they still apply.
 
+David's user-side implementation is available for local review: see [user API setup](USER_API.md) and [the proposed integration contract for Alexander](ALEXANDER_INTEGRATION.md). Alexander's account migration and admin account operations remain pending. The contract is a proposal awaiting his review, not an agreed decision.
+
 ## Follow the Week 2 example
 
 | Week 2 example | Banking application equivalent |
@@ -15,6 +17,8 @@ Scope comes from the Project 1 assignment in the root README. Use the training r
 | `application.yml` | PostgreSQL AWS RDS connection configuration |
 
 The assignment does not specify HTTP Basic authentication, JWT, OAuth, or Spring Security, and the Week 2 demo does not implement them. They are not deliverables in this plan. Preserve the existing banking role and ownership checks and extend them for the required admin operations. Customer registration with a username/password is required; a new login endpoint or authentication framework is not explicitly listed in the assignment.
+
+The user-side implementation uses a small HTTP Basic adapter around the existing login service to verify the caller of staff-only routes. It does not add Spring Security or a token/login endpoint. This keeps personal-information access tied to a verified employee/admin rather than a caller-supplied identity.
 
 ## Already implemented in Project 0
 

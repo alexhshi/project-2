@@ -1,14 +1,25 @@
 # Project 1: Spring Boot Banking App
 
-## Starter status
+## Current implementation
 
-This repository starts from [Project 0](https://github.com/d4hy/project_0), preserving its Git history. The inherited application currently uses a console controller and JDBC. The requirements below describe the Spring Boot application to build; they are not a list of completed features.
+This repository starts from [Project 0](https://github.com/d4hy/project_0), preserving its Git history. The application now starts a Spring Boot REST server. User registration and staff customer-information views use Spring Data JPA, DTOs, existing password hashing, and EMPLOYEE/ADMIN authorization. Account REST/JPA migration and admin account operations remain Alexander's work; the requirements below are not a list of completed features.
 
 - See [the two-person work plan](docs/TEAM_WORK_PLAN.md) for ownership, integration steps, and acceptance checks.
 - Follow the training repository's `examples/week_2/springdemo` patterns for REST controllers, services, JPA repositories/entities, and request/response DTOs. The work plan separates inherited features from migration work and new requirements.
-- See [Project 0's original README](docs/PROJECT_0_README.md) for the inherited build and console instructions. The build and run commands use the Project 1 artifact name; the inherited application instructions still describe the console app.
+- See [user API setup and review instructions](docs/USER_API.md) for database setup, endpoint examples, test coverage, and the Postman collection.
+- See [the proposed integration contract for Alexander](docs/ALEXANDER_INTEGRATION.md) before changing user/account relationships or shared roles. These decisions are pending his review.
+- [Project 0's original README](docs/PROJECT_0_README.md) and console presentation scripts are historical references; their console/JAR-classpath commands do not run the Spring Boot REST application.
 - The Maven artifact is named `project_1`; the packaged application is `target/project_1-1.0-SNAPSHOT.jar`.
-- Local credentials and build output are excluded. Configure a separate Project 1 database or schema when integrating PostgreSQL/RDS.
+- Local credentials and build output are excluded. The Spring application reads `.env`, including quoted values; process environment settings take precedence. Reuse the RDS credentials with a separate `project_1` schema to preserve Project 0 data. Schema changes are manual; startup validates the schema.
+
+Requires JDK 17+ and Maven. After completing the database setup:
+
+```powershell
+mvn verify
+java -jar target/project_1-1.0-SNAPSHOT.jar
+```
+
+The default address is `http://127.0.0.1:8080`. Tests use an isolated in-memory database and do not require `.env` or contact RDS.
 
 # Description
 

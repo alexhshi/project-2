@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+/** Defines account persistence, ownership lookups, application decisions, and money operations. */
 public interface AccountDao {
     AccountEntity create(long userId);
 

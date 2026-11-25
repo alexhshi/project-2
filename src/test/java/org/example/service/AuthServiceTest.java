@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/** Tests registration validation, password handling, login, and employee/admin provisioning with mocked dependencies. */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
     private static final String PASSWORD = "good-password1";
@@ -300,6 +301,55 @@ class AuthServiceTest {
         for (String password : new String[]{null, "", repeat('p', 129)}) {
             assertThrows(ValidationException.class, () -> service.login("alice", password));
         }
+        verifyNoInteractions(users, passwords);
+    }
+
+    @Test
+    void adminCanCreateEmployeeWithExistingRegistrationRules() {
+        UserEntity admin = new UserEntity(20, "admin", HASH, "Ada", "Admin", "admin@example.com", Role.ADMIN);
+        UserEntity created = existingEmployee();
+        when(users.findByUsername("staff")).thenReturn(Optional.empty());
+        when(passwords.hash(PASSWORD)).thenReturn(HASH);
+        when(users.create("staff", HASH, "Emma", "Staff", "e@example.com", Role.EMPLOYEE)).thenReturn(created);
+
+        assertSame(created, service.registerEmployee(admin, "staff", PASSWORD, "Emma", "Staff", "e@example.com"));
+    }
+
+    @Test
+    void onlyPersistedAdminsCanCreateAdmins() {
+        for (UserEntity actor : new UserEntity[]{null, existingCustomer(), existingEmployee(),
+                new UserEntity(0, "admin", HASH, "Ada", "Admin", "a@example.com", Role.ADMIN),
+                new UserEntity(10, "no-role", HASH, "A", "B", "a@example.com", null)}) {
+            assertThrows(ValidationException.class, () -> service.registerAdmin(actor, "new.admin", PASSWORD,
+                    "New", "Admin", "a@example.com"));
+        }
+        verifyNoInteractions(users, passwords);
+    }
+
+    @Test
+    void adminProvisioningHashesPasswordsAndNormalizesFields() {
+        UserEntity admin = new UserEntity(20, "admin", HASH, "Ada", "Admin", "admin@example.com", Role.ADMIN);
+        when(users.findByUsername("new.admin")).thenReturn(Optional.empty());
+        when(passwords.hash(PASSWORD)).thenReturn(HASH);
+        when(users.create("new.admin", HASH, "New", "Admin", "a@example.com", Role.ADMIN)).thenReturn(admin);
+
+        assertSame(admin, service.registerAdmin(admin, " NEW.ADMIN ", PASSWORD, " New ", " Admin ", " a@example.com "));
+        verify(users).create("new.admin", HASH, "New", "Admin", "a@example.com", Role.ADMIN);
+    }
+
+    @Test
+    void adminLoginUsesTheSameStoredPasswordVerification() {
+        UserEntity admin = new UserEntity(20, "admin", HASH, "Ada", "Admin", "admin@example.com", Role.ADMIN);
+        when(users.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(passwords.verify(PASSWORD, HASH)).thenReturn(true);
+        assertSame(admin, service.login(" ADMIN ", PASSWORD));
+    }
+
+    @Test
+    void missingRoleCannotProvisionEmployees() {
+        UserEntity actor = new UserEntity(10, "no-role", HASH, "A", "B", "a@example.com", null);
+        assertThrows(ValidationException.class, () -> service.registerEmployee(actor, "staff", PASSWORD,
+                "Emma", "Staff", "e@example.com"));
         verifyNoInteractions(users, passwords);
     }
 

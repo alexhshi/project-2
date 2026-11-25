@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/** Tests account ownership, role checks, application decisions, and money rules with mocked repositories. */
 @ExtendWith(MockitoExtension.class)
 class BankingServiceTest {
     @Mock

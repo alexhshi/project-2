@@ -1,7 +1,7 @@
 /**
  * Service layer: enforces authentication, validation, permissions, and banking rules.
- * {@link org.example.service.AuthService} handles registration and login, while
- * {@link org.example.service.BankingService} handles accounts and money operations.
- * Services access stored data through the Repository layer's DAO interfaces.
+ * AuthService handles registration and login; UserService returns flat personal
+ * information DTOs and enforces staff access. BankingService preserves inherited
+ * account rules while account persistence and HTTP endpoints await migration.
  */
 package org.example.service;

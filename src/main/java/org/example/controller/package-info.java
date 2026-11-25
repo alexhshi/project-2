@@ -1,7 +1,6 @@
 /**
- * Controller layer: handles Scanner input, console menus, and user-facing output.
- * Password prompts use java.io.Console when available to hide terminal input.
- * {@link org.example.controller.ConsoleController} delegates authentication and
- * banking operations to the Service layer.
+ * REST controllers translate HTTP requests into service calls and return DTOs.
+ * The inherited ConsoleController remains a reference for the account migration;
+ * it is not wired into the Spring Boot server.
  */
 package org.example.controller;

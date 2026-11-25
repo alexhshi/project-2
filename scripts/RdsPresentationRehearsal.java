@@ -609,6 +609,7 @@ public final class RdsPresentationRehearsal {
                 + (state == null ? "" : ", SQLState=" + state) + "]" + label);
     }
 
+    /** Stores the name, expected result, and actual result of one console presentation check. */
     private static final class Check {
         private final String name;
         private final String expected;
@@ -620,6 +621,7 @@ public final class RdsPresentationRehearsal {
         }
     }
 
+    /** Marks a failed rehearsal check with a controlled message that can be reported safely. */
     private static final class RehearsalFailure extends RuntimeException {
         private static final long serialVersionUID = 1L;
         private RehearsalFailure(String label) { super(label); }

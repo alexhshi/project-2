@@ -8,7 +8,7 @@ import java.util.Arrays;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Salted PBKDF2 password hashes; plaintext passwords are never persisted. */
+/** Creates salted PBKDF2 password hashes and verifies login passwords against stored hashes. */
 public final class PasswordHasher {
     private static final int ITERATIONS = 210_000;
     private static final int SALT_BYTES = 16;

@@ -9,6 +9,7 @@ import java.util.Map;
  * Loads the banking application's initial employee credentials only from .env.
  * These credentials are separate from the PostgreSQL login in DatabaseConfig.
  * AuthService hashes the password before saving the master employee in bank_users.
+ * Retained from the console application; Spring Boot uses BankConfiguration for this setup.
  */
 public final class MasterEmployeeConfig {
     private final String username;

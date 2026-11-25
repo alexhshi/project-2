@@ -9,6 +9,7 @@ import java.util.Map;
  * Values come only from a local .env file in the working directory.
  * Final fields keep the validated settings immutable.
  * JDBC connections are opened separately by JdbcConnectionFactory.
+ * Used by inherited JDBC scripts; Spring Boot reads database settings through application.yml.
  */
 public final class DatabaseConfig {
     // These are PostgreSQL connection credentials, separate from banking user logins.
