@@ -1,16 +1,20 @@
 package org.example.service;
 
 import org.example.exception.ValidationException;
+import org.example.exception.DuplicateUsernameException;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
 import org.example.repository.UserDao;
 import org.example.util.PasswordHasher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.Optional;
 
 /** Validates registrations and authenticates users without exposing stored passwords. */
-public final class AuthService {
+@Service
+public class AuthService {
     private final UserDao users;
     private final PasswordHasher passwords;
 
@@ -19,18 +23,31 @@ public final class AuthService {
         this.passwords = passwords;
     }
 
+    @Transactional
     public UserEntity registerCustomer(String username, String password, String firstName,
                                  String lastName, String email) {
         return register(username, password, firstName, lastName, email, Role.CUSTOMER);
     }
 
-    /** Only a logged-in employee can create another employee through the controller. */
+    /** Staff provisioning is a service operation; public registration always creates customers. */
+    @Transactional
     public UserEntity registerEmployee(UserEntity employee, String username, String password, String firstName,
                                        String lastName, String email) {
-        if (employee == null || employee.getId() <= 0 || employee.getRole() != Role.EMPLOYEE) {
+        if (employee == null || employee.getId() <= 0 || employee.getRole() == null
+                || !employee.getRole().isStaff()) {
             throw new ValidationException("An employee login is required to create another employee.");
         }
         return register(username, password, firstName, lastName, email, Role.EMPLOYEE);
+    }
+
+    /** An employee cannot grant ADMIN. No public endpoint exposes role assignment. */
+    @Transactional
+    public UserEntity registerAdmin(UserEntity admin, String username, String password, String firstName,
+                                    String lastName, String email) {
+        if (admin == null || admin.getId() <= 0 || admin.getRole() != Role.ADMIN) {
+            throw new ValidationException("An admin login is required to create another admin.");
+        }
+        return register(username, password, firstName, lastName, email, Role.ADMIN);
     }
 
     /**
@@ -64,6 +81,7 @@ public final class AuthService {
         return master;
     }
 
+    @Transactional(readOnly = true)
     public UserEntity login(String username, String password) {
         if (username == null || username.trim().isEmpty() || password == null
                 || password.isEmpty() || username.trim().length() > 50
@@ -88,7 +106,7 @@ public final class AuthService {
             throw new ValidationException("Enter a valid email address.");
         }
         if (users.findByUsername(normalizedUsername).isPresent()) {
-            throw new ValidationException("That username is already registered.");
+            throw new DuplicateUsernameException();
         }
         return users.create(normalizedUsername, passwords.hash(password), cleanFirstName,
                 cleanLastName, cleanEmail, role);
