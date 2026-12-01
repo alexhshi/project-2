@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: project_1
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 20000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  sql:
+    init:
+      mode: never
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+bank:
+  bootstrap:
+    enabled: ${BANK_BOOTSTRAP_ENABLED:false}
+    username: ${MASTER_EMPLOYEE_USERNAME:}
+    password: ${MASTER_EMPLOYEE_PASSWORD:}

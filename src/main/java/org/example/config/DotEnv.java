@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Shared .env reader for database and master-employee configuration.
+ * Reads local settings for Spring's environment and archived JDBC scripts.
  * This package-private helper reads only the supplied local file, using JDK APIs.
  */
 final class DotEnv {
@@ -20,7 +20,7 @@ final class DotEnv {
         Map<String, String> settings = new HashMap<>();
 
         // Files.exists() is a static JDK method returning true when this path exists.
-        // The application requires .env, so stop startup if the file is missing.
+        // Callers requesting a specific file require it to exist; Spring's loader checks first.
         if (!Files.exists(file)) {
             throw new IllegalStateException("Create .env in the working directory using .env.example before starting.");
         }

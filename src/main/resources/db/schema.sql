@@ -47,7 +47,8 @@ WHERE NOT EXISTS (
     WHERE owner.account_id = account.id AND owner.user_id = account.user_id
 );
 
--- On PostgreSQL, run db/procedures.sql after this file to enable joint applications.
+-- Current JPA joint applications use the ownership mapping above directly.
+-- db/procedures.sql is only needed for the archived JDBC implementation.
 
 -- Existing schemas need db/migrations/001_add_admin_role.sql to update their role constraint.
 -- Set BANK_BOOTSTRAP_ENABLED=true to provision the first employee from MASTER_EMPLOYEE_* settings.

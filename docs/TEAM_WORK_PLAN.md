@@ -2,7 +2,7 @@
 
 Scope comes from the Project 1 assignment in the root README. Use the training repository's `examples/week_2/springdemo` as the reference for the Spring Boot structure. Reuse Project 0's banking rules and tests wherever they still apply.
 
-David's user-side implementation is available for local review: see [user API setup](USER_API.md) and [the proposed integration contract for Alexander](ALEXANDER_INTEGRATION.md). Alexander's account migration and admin account operations remain pending. The contract is a proposal awaiting his review, not an agreed decision.
+David's user-side implementation is available for local review: see [user API setup](USER_API.md) and [the proposed integration contract for Alexander](ALEXANDER_INTEGRATION.md). Account persistence and joint ownership have also been migrated to JPA; see [account persistence](ACCOUNT_PERSISTENCE.md). Alexander's remaining work includes account HTTP endpoints/DTOs and admin account operations. The contract is a proposal awaiting his review, not an agreed decision.
 
 ## Follow the Week 2 example
 
@@ -31,14 +31,14 @@ These features need adaptation to REST/JPA, rather than being built again from s
 - PostgreSQL tables, sample data, and a joint-account stored procedure invoked through JDBC.
 - Service-layer JUnit tests and JaCoCo coverage configuration.
 
-The JDBC repository transaction code must be replaced with equivalent JPA transaction handling. Existing behavior alone does not complete the assignment's REST and Spring JPA requirements.
+JPA transaction handling now replaces the JDBC repository transaction code. Account HTTP endpoints and the new admin behavior remain necessary to complete the assignment.
 
 ## Split the remaining work
 
 | Owner | Migration work | New required work |
 | --- | --- | --- |
 | You | Set up Spring Boot following the demo; configure RDS; convert user persistence to JPA; expose customer registration and employee customer-information views through controllers and DTOs | User-side support for the ADMIN role, coordinated with the teammate's account operations |
-| Teammate | Convert account persistence and joint ownership to JPA; expose applications, account/balance views, employee approval/denial, deposits, withdrawals, and transfers through controllers and DTOs | Admin viewing/editing of all accounts, approval/denial and money operations across all accounts, and account cancellation |
+| Teammate | Build on the migrated JPA account persistence and joint ownership; expose applications, account/balance views, employee approval/denial, deposits, withdrawals, and transfers through controllers and DTOs | Admin viewing/editing of all accounts, approval/denial and money operations across all accounts, and account cancellation |
 | Both | Adapt existing service tests for your respective changes, add Postman requests for your endpoints, and update the SQL scripts together | Tests for the new admin/cancellation behavior and the final presentation |
 
 Each person implements the controller, service, repository, entities, DTOs, and tests needed for their own features. Coordinate changes to shared entities and SQL before editing them.

@@ -1,0 +1,464 @@
+{
+  "info": {
+    "name": "Project 1 - User API",
+    "description": "David's user-side REST checks. Set employee/admin passwords only in local Postman variables. Run against the Project 1 schema after manual database setup. These requests create test customers.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "customerUsername",
+      "value": ""
+    },
+    {
+      "key": "customerPassword",
+      "value": "PostmanTest123!"
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "employeeUsername",
+      "value": "master.employee"
+    },
+    {
+      "key": "employeePassword",
+      "value": ""
+    },
+    {
+      "key": "adminUsername",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Register customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{customerUsername}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"customerUsername\", \"postman.\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"No credentials or entity relationships in the response\", function () {\n    const body = pm.response.json();\n    const users = Array.isArray(body) ? body : [body];\n    users.forEach(function (user) {\n        pm.expect(user).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\");\n    });\n});",
+              "pm.test(\"Assigned CUSTOMER\", function () { pm.expect(pm.response.json().role).to.eql(\"CUSTOMER\"); });",
+              "if (pm.response.code === 201) { pm.collectionVariables.set(\"customerId\", String(pm.response.json().id)); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate username",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{customerUsername}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee lists customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{employeeUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{employeePassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"No credentials or entity relationships in the response\", function () {\n    const body = pm.response.json();\n    const users = Array.isArray(body) ? body : [body];\n    users.forEach(function (user) {\n        pm.expect(user).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\");\n    });\n});",
+              "pm.test(\"Only customers returned\", function () { pm.response.json().forEach(function (user) { pm.expect(user.role).to.eql(\"CUSTOMER\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee gets customer personal information",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{employeeUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{employeePassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"No credentials or entity relationships in the response\", function () {\n    const body = pm.response.json();\n    const users = Array.isArray(body) ? body : [body];\n    users.forEach(function (user) {\n        pm.expect(user).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\");\n    });\n});",
+              "pm.test(\"Matches created customer\", function () { pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get(\"customerId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin lists customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"No credentials or entity relationships in the response\", function () {\n    const body = pm.response.json();\n    const users = Array.isArray(body) ? body : [body];\n    users.forEach(function (user) {\n        pm.expect(user).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\");\n    });\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin gets customer personal information",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"No credentials or entity relationships in the response\", function () {\n    const body = pm.response.json();\n    const users = Array.isArray(body) ? body : [body];\n    users.forEach(function (user) {\n        pm.expect(user).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\");\n    });\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer cannot list customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{customerUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{customerPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer cannot read personal information",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{customerUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{customerPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing credentials",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Basic challenge returned\", function () { pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wrong employee password",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{employeeUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "definitely-wrong",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/customers/9223372036854775807",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{employeeUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{employeePassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ab\",\n  \"password\": \"short\",\n  \"firstName\": \"\",\n  \"lastName\": \"\",\n  \"email\": \"invalid\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

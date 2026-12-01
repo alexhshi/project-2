@@ -21,6 +21,7 @@ public class UserEntity {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    // Keeps the password hash out of JSON if this entity is serialized, even accidentally.
     @JsonIgnore
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
@@ -43,6 +44,7 @@ public class UserEntity {
 
     public UserEntity(long id, String username, String passwordHash, String firstName,
                 String lastName, String email, Role role) {
+        // Keep an existing positive ID; otherwise use null for a new user so JPA can generate its ID.
         this.id = id > 0 ? id : null;
         this.username = username;
         this.passwordHash = passwordHash;
@@ -52,6 +54,7 @@ public class UserEntity {
         this.role = role;
     }
 
+    // Return 0 for an unsaved user so existing callers can use primitive long without unboxing null.
     public long getId() { return id == null ? 0 : id; }
     public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }

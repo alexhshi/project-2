@@ -7,6 +7,8 @@ import org.example.entity.Role;
 import org.example.entity.UserEntity;
 import org.example.repository.AccountDao;
 import org.example.repository.UserDao;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -16,9 +18,11 @@ import java.util.Locale;
  * Service layer for customer and employee banking operations.
  * The controller supplies the logged-in user and requested action. This service
  * checks roles, ownership, account status, and monetary rules before calling DAOs.
- * JDBC repositories perform the SQL and manage database transactions.
+ * Spring Data JPA repositories use Spring's configured datasource and transactions.
  */
-public final class BankingService {
+@Service
+@Transactional(readOnly = true)
+public class BankingService {
     // Largest balance supported by the database's NUMERIC(19, 2) column.
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
 
@@ -26,21 +30,22 @@ public final class BankingService {
     private final UserDao users;
     private final AccountDao accounts;
 
-    /** Receives the repositories created and supplied by Main during startup. */
+    /** Spring supplies the JPA-backed repository implementations. */
     public BankingService(UserDao users, AccountDao accounts) {
         this.users = users;
         this.accounts = accounts;
     }
 
     /** Submits a single-owner application for the logged-in customer. */
+    @Transactional
     public AccountEntity applyForAccount(UserEntity customer) {
-        // Called by ConsoleController when a customer chooses "Apply for an account".
         requireRole(customer, Role.CUSTOMER);
         // The DAO creates a PENDING account with zero balance and adds its ownership link.
         return accounts.create(customer.getId());
     }
 
     /** Submits a joint application with another customer who has already registered. */
+    @Transactional
     public AccountEntity applyForJointAccount(UserEntity customer, String jointOwnerUsername) {
         requireRole(customer, Role.CUSTOMER);
         // Treat null as an empty name; otherwise trim and lowercase consistently.
@@ -89,6 +94,7 @@ public final class BankingService {
     }
 
     /** Deposits money into an approved account owned by the customer. */
+    @Transactional
     public AccountEntity deposit(UserEntity customer, long accountId, BigDecimal amount) {
         requireRole(customer, Role.CUSTOMER);
         // money stays in dollars, represented with two decimal places; it is not integer cents.
@@ -101,6 +107,7 @@ public final class BankingService {
     }
 
     /** Withdraws money from an approved account without exceeding its available balance. */
+    @Transactional
     public AccountEntity withdraw(UserEntity customer, long accountId, BigDecimal amount) {
         requireRole(customer, Role.CUSTOMER);
         BigDecimal money = validateAmount(amount);
@@ -111,6 +118,7 @@ public final class BankingService {
     }
 
     /** Transfers money from the customer's approved account to another approved account. */
+    @Transactional
     public void transfer(UserEntity customer, long fromAccountId, long toAccountId, BigDecimal amount) {
         requireRole(customer, Role.CUSTOMER);
         BigDecimal money = validateAmount(amount);
@@ -155,6 +163,7 @@ public final class BankingService {
     }
 
     /** Applies an employee's decision to a pending account application. */
+    @Transactional
     public AccountEntity reviewApplication(UserEntity employee, long accountId, boolean approve) {
         requireRole(employee, Role.EMPLOYEE);
         AccountEntity account = findAccount(accountId);

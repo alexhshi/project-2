@@ -1,5 +1,6 @@
 -- PostgreSQL 11 or newer. Run after schema.sql in the same application schema.
--- This is a stored PROCEDURE invoked by JdbcAccountDao.createJoint using CALL.
+-- Historical JDBC joint-application procedure. The archived JdbcAccountDao invokes it using CALL.
+-- Current JPA joint applications manage the ownership mapping directly and do not require this routine.
 -- The caller owns the transaction: no transaction is committed inside the routine.
 CREATE OR REPLACE PROCEDURE bank_add_joint_owner(IN p_account_id BIGINT, IN p_user_id BIGINT)
 LANGUAGE plpgsql
