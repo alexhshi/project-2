@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * Ownership comes from the mapped owners collection, not just the original applicant's ID.
- * Queries use JPQL entity fields; services and JpaBankAccountDao enforce banking rules.
+ * Queries use JPQL entity fields; BankingService enforces banking rules and transaction boundaries.
  */
 public interface BankAccountRepository extends JpaRepository<BankAccountEntity, Long> {
     @Query("select a from BankAccountEntity a join a.owners owner where owner.id = :userId order by a.id")
@@ -31,7 +31,7 @@ public interface BankAccountRepository extends JpaRepository<BankAccountEntity, 
 
     /**
      * Locks the account row for a write until the surrounding transaction ends.
-     * JpaBankAccountDao refreshes the entity after locking because it may already be cached in that transaction.
+     * BankingService refreshes the entity after locking because it may already be cached in that transaction.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from BankAccountEntity a where a.id = :id")

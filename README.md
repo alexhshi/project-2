@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-This repository starts from [Project 0](https://github.com/d4hy/project_0), preserving its Git history. The application now starts a Spring Boot REST server. User registration and staff customer-information views use Spring Data JPA, DTOs, existing password hashing, and EMPLOYEE/ADMIN authorization. User and account persistence now use Spring Data JPA and the YAML-configured datasource. Account HTTP endpoints, account DTOs, and admin account operations remain Alexander's work; the requirements below are not a list of completed features.
+This repository starts from [Project 0](https://github.com/d4hy/project_0), preserving its Git history. The application now starts a Spring Boot REST server. User registration and staff customer-information views use Spring Data JPA, DTOs, existing password hashing, and EMPLOYEE/ADMIN authorization. Services inject `UserRepository` and `BankAccountRepository` directly, following controller → service → repository. Validation, permissions, transaction boundaries, and account locking belong to the services; there are no active DAO interfaces or adapters. Spring Boot configures the datasource from YAML. Account HTTP endpoints, account DTOs, and admin account operations remain Alexander's work; the requirements below are not a list of completed features.
 
 - See [the two-person work plan](docs/TEAM_WORK_PLAN.md) for ownership, integration steps, and acceptance checks.
 - Follow the training repository's `examples/week_2/springdemo` patterns for REST controllers, services, JPA repositories/entities, and request/response DTOs. The work plan separates inherited features from migration work and new requirements.
@@ -16,9 +16,9 @@ Configuration uses both files:
 - [`src/main/resources/application.yml`](src/main/resources/application.yml) defines Spring settings, defaults, and references such as `${DB_PASSWORD}`. This file belongs in Git.
 - `.env` in the project root supplies private values. Copy [`.env.example`](.env.example) to `.env` and fill in your credentials. Keep `.env` out of Git. Process environment variables take precedence over `.env`.
 
-Set shared defaults in YAML and credentials in `.env`; there is no need to duplicate credentials in YAML. Keep `currentSchema=project_1` in `DB_URL` to select Project 1's separate schema. The schema must exist before startup. Initial employee creation is disabled unless `BANK_BOOTSTRAP_ENABLED=true`.
+Set shared defaults in YAML and credentials in `.env`; there is no need to duplicate credentials in YAML. Keep `currentSchema=project_1` in `DB_URL` to select Project 1's separate schema. The schema must exist before startup. Master ADMIN creation is disabled unless `BANK_BOOTSTRAP_ENABLED=true`.
 
-`BankConfiguration` reads `bank.bootstrap.enabled`, `bank.bootstrap.username`, and `bank.bootstrap.password` from YAML. The YAML placeholders use `BANK_BOOTSTRAP_ENABLED`, `MASTER_EMPLOYEE_USERNAME`, and `MASTER_EMPLOYEE_PASSWORD` from `.env` or the process environment. Bootstrap credentials are only used when bootstrap is enabled.
+`BankConfiguration` reads `bank.bootstrap.enabled`, `bank.bootstrap.username`, and `bank.bootstrap.password` from YAML. The YAML placeholders use `BANK_BOOTSTRAP_ENABLED`, `MASTER_EMPLOYEE_USERNAME`, and `MASTER_EMPLOYEE_PASSWORD` from `.env` or the process environment. The existing variable names are retained, but the master account is now created as ADMIN. Bootstrap verifies an existing ADMIN without resetting its password; a username belonging to another role produces a conflict. Turn bootstrap off after provisioning.
 
 Requires JDK 17+ and Maven. After completing the database setup:
 

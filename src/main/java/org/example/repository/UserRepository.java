@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * User persistence behind the UserDao adapter; caller permissions are enforced by services.
+ * Spring Data user persistence; services own validation, username normalization, and permissions.
  */
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     /** Exact lookup; callers normalize the username first to match the database's stored format. */

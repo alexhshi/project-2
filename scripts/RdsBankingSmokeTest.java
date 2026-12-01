@@ -182,13 +182,13 @@ public final class RdsBankingSmokeTest {
         UserEntity recipient = auth.registerCustomer("smoke.customer2", password,
                 "Smoke", "Second Customer", "smoke-two@example.invalid");
         // Bootstrap a fixture employee inside this run's schema, never from real master credentials.
-        UserEntity employee = auth.ensureMasterEmployee("smoke.employee", password);
+        UserEntity employee = auth.ensureMasterAdmin("smoke.employee", password);
         String employeeHash = employee.getPasswordHash();
-        require(auth.ensureMasterEmployee("smoke.employee", password).getId() == employee.getId(),
+        require(auth.ensureMasterAdmin("smoke.employee", password).getId() == employee.getId(),
                 "master employee bootstrap is idempotent");
-        reject(() -> auth.ensureMasterEmployee("smoke.employee", "Different9!Password"),
+        reject(() -> auth.ensureMasterAdmin("smoke.employee", "Different9!Password"),
                 "bootstrap cannot silently reset an existing employee password");
-        reject(() -> auth.ensureMasterEmployee(customer.getUsername(), password),
+        reject(() -> auth.ensureMasterAdmin(customer.getUsername(), password),
                 "bootstrap cannot promote an existing customer");
         require(employeeHash.equals(users.findById(employee.getId()).get().getPasswordHash()),
                 "bootstrap preserves the stored employee hash");

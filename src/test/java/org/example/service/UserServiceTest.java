@@ -7,7 +7,7 @@ import org.example.entity.UserEntity;
 import org.example.exception.ForbiddenException;
 import org.example.exception.NotFoundException;
 import org.example.exception.ValidationException;
-import org.example.repository.UserDao;
+import org.example.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
     @Mock private AuthService auth;
-    @Mock private UserDao users;
+    @Mock private UserRepository users;
     private UserService service;
 
     @BeforeEach
@@ -46,8 +46,8 @@ class UserServiceTest {
 
     @Test
     void employeesAndAdminsCanReadCustomerPersonalInformation() {
-        when(users.findCustomers()).thenReturn(List.of(user(1, Role.CUSTOMER)));
-        when(users.findById(1)).thenReturn(Optional.of(user(1, Role.CUSTOMER)));
+        when(users.findAllByRoleOrderByIdAsc(Role.CUSTOMER)).thenReturn(List.of(user(1, Role.CUSTOMER)));
+        when(users.findById(1L)).thenReturn(Optional.of(user(1, Role.CUSTOMER)));
 
         for (Role role : new Role[]{Role.EMPLOYEE, Role.ADMIN}) {
             assertEquals(1, service.listAllCustomerPersonalInformation(user(10, role)).size());
@@ -67,9 +67,9 @@ class UserServiceTest {
 
     @Test
     void missingCustomersAndStaffTargetsReturnTheSameNotFoundError() {
-        when(users.findById(99)).thenReturn(Optional.empty());
-        when(users.findById(10)).thenReturn(Optional.of(user(10, Role.EMPLOYEE)));
-        when(users.findById(11)).thenReturn(Optional.of(user(11, Role.ADMIN)));
+        when(users.findById(99L)).thenReturn(Optional.empty());
+        when(users.findById(10L)).thenReturn(Optional.of(user(10, Role.EMPLOYEE)));
+        when(users.findById(11L)).thenReturn(Optional.of(user(11, Role.ADMIN)));
 
         for (long id : new long[]{99, 10, 11}) {
             assertEquals("Customer not found.", assertThrows(NotFoundException.class,
@@ -87,7 +87,7 @@ class UserServiceTest {
 
     @Test
     void emptyCustomerListIsValid() {
-        when(users.findCustomers()).thenReturn(List.of());
+        when(users.findAllByRoleOrderByIdAsc(Role.CUSTOMER)).thenReturn(List.of());
         assertTrue(service.listAllCustomerPersonalInformation(user(10, Role.EMPLOYEE)).isEmpty());
     }
 

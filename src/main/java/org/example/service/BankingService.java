@@ -1,12 +1,14 @@
 package org.example.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.example.exception.ValidationException;
 import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
-import org.example.repository.BankAccountDao;
-import org.example.repository.UserDao;
+import org.example.repository.BankAccountRepository;
+import org.example.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,8 +17,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Applies caller permissions and banking rules before persistence. Write methods share their
- * transaction with the DAO, which rechecks mutable account state under row locks.
+ * Applies caller permissions and banking rules using Spring Data repositories directly.
+ * Write transactions lock and refresh current account state before changing balances or decisions.
  * These inherited CUSTOMER/EMPLOYEE operations do not yet implement admin access to all accounts.
  */
 @Service
@@ -26,19 +28,34 @@ public class BankingService {
     // Matches the database column NUMERIC(19, 2).
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
 
-    private final UserDao users;
-    private final BankAccountDao accounts;
+    private final UserRepository users;
+    private final BankAccountRepository accounts;
+    private final EntityManager entityManager;
 
-    public BankingService(UserDao users, BankAccountDao accounts) {
+    public BankingService(UserRepository users, BankAccountRepository accounts, EntityManager entityManager) {
         this.users = users;
         this.accounts = accounts;
+        this.entityManager = entityManager;
     }
 
     @Transactional
     public BankAccountEntity applyForAccount(UserEntity customer) {
         requireRole(customer, Role.CUSTOMER);
 
-        return accounts.create(customer.getId());
+        return accounts.saveAndFlush(new BankAccountEntity(customerById(customer.getId())));
+    }
+
+    private void requireRole(UserEntity user, Role expected) {
+
+        if (user == null || user.getId() <= 0 || user.getRole() != expected) {
+            throw new ValidationException(expected == Role.CUSTOMER
+                    ? "A customer login is required." : "An employee login is required.");
+        }
+    }
+
+    private UserEntity customerById(long id) {
+        return users.findById(id).filter(user -> user.getRole() == Role.CUSTOMER)
+                .orElseThrow(() -> new ValidationException("The account owner must be a registered customer."));
     }
 
     @Transactional
@@ -63,13 +80,15 @@ public class BankingService {
             throw new ValidationException("A joint account requires two different customers.");
         }
 
-        return accounts.createJoint(customer.getId(), jointOwner.getId());
+        BankAccountEntity account = new BankAccountEntity(customerById(customer.getId()));
+        account.addOwner(jointOwner);
+        return accounts.saveAndFlush(account);
     }
 
     public List<BankAccountEntity> getMyAccounts(UserEntity customer) {
         requireRole(customer, Role.CUSTOMER);
 
-        return accounts.findByUserId(customer.getId());
+        return accounts.findOwnedByUserId(customer.getId());
     }
 
     public List<String> getAccountOwnerUsernames(UserEntity actor, long accountId) {
@@ -87,101 +106,6 @@ public class BankingService {
         return accounts.findOwnerUsernames(accountId);
     }
 
-    @Transactional
-    public BankAccountEntity deposit(UserEntity customer, long accountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
-
-        BigDecimal money = validateAmount(amount);
-        BankAccountEntity account = ownedApprovedAccount(customer, accountId);
-
-        checkBalanceLimit(account.getBalance().add(money));
-
-        return accounts.deposit(accountId, money);
-    }
-
-    @Transactional
-    public BankAccountEntity withdraw(UserEntity customer, long accountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
-        BigDecimal money = validateAmount(amount);
-        BankAccountEntity account = ownedApprovedAccount(customer, accountId);
-
-        checkFunds(account, money);
-        return accounts.withdraw(accountId, money);
-    }
-
-    @Transactional
-    public void transfer(UserEntity customer, long fromAccountId, long toAccountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
-        BigDecimal money = validateAmount(amount);
-
-        if (fromAccountId == toAccountId) {
-            throw new ValidationException("Choose two different accounts for a transfer.");
-        }
-
-        // Only the source must belong to the sender; the destination may belong to another customer.
-        BankAccountEntity source = ownedApprovedAccount(customer, fromAccountId);
-        BankAccountEntity destination = findAccount(toAccountId);
-        requireApproved(destination);
-        checkFunds(source, money);
-        checkBalanceLimit(destination.getBalance().add(money));
-
-        // The DAO rechecks balances/statuses under row locks and updates both accounts atomically.
-        accounts.transfer(fromAccountId, toAccountId, money);
-    }
-
-    public List<UserEntity> getCustomers(UserEntity employee) {
-        requireRole(employee, Role.EMPLOYEE);
-        return users.findCustomers();
-    }
-
-    public List<BankAccountEntity> getCustomerAccounts(UserEntity employee, long customerId) {
-        requireRole(employee, Role.EMPLOYEE);
-
-        UserEntity customer = users.findById(customerId)
-                .orElseThrow(() -> new ValidationException("Customer not found."));
-        if (customer.getRole() != Role.CUSTOMER) {
-            throw new ValidationException("That user is not a customer.");
-        }
-
-        return accounts.findByUserId(customerId);
-    }
-
-    public List<BankAccountEntity> getPendingApplications(UserEntity employee) {
-        requireRole(employee, Role.EMPLOYEE);
-        return accounts.findPending();
-    }
-
-    @Transactional
-    public BankAccountEntity reviewApplication(UserEntity employee, long accountId, boolean approve) {
-        requireRole(employee, Role.EMPLOYEE);
-        BankAccountEntity account = findAccount(accountId);
-
-        if (account.getStatus() != AccountStatus.PENDING) {
-            throw new ValidationException("Only pending applications can be reviewed.");
-        }
-
-        return accounts.updateStatus(accountId, approve ? AccountStatus.APPROVED : AccountStatus.DENIED);
-    }
-
-    private void requireRole(UserEntity user, Role expected) {
-
-        if (user == null || user.getId() <= 0 || user.getRole() != expected) {
-            throw new ValidationException(expected == Role.CUSTOMER
-                    ? "A customer login is required." : "An employee login is required.");
-        }
-    }
-
-    private BankAccountEntity ownedApprovedAccount(UserEntity customer, long accountId) {
-        BankAccountEntity account = findAccount(accountId);
-
-        // Ownership includes joint holders, not only the original applicant.
-        if (!accounts.isOwner(accountId, customer.getId())) {
-            throw new ValidationException("You can only change your own accounts.");
-        }
-        requireApproved(account);
-        return account;
-    }
-
     private BankAccountEntity findAccount(long accountId) {
         if (accountId <= 0) {
             throw new ValidationException("Account ID must be a positive number.");
@@ -191,10 +115,17 @@ public class BankingService {
                 .orElseThrow(() -> new ValidationException("Account not found."));
     }
 
-    private void requireApproved(BankAccountEntity account) {
-        if (account.getStatus() != AccountStatus.APPROVED) {
-            throw new ValidationException("Transactions require an approved account.");
-        }
+    @Transactional
+    public BankAccountEntity deposit(UserEntity customer, long accountId, BigDecimal amount) {
+        requireRole(customer, Role.CUSTOMER);
+
+        BigDecimal money = validateAmount(amount);
+        BankAccountEntity account = ownedApprovedAccount(customer, accountId);
+
+        BigDecimal balance = account.getBalance().add(money);
+        checkBalanceLimit(balance);
+        account.setBalance(balance);
+        return account;
     }
 
     private BigDecimal validateAmount(BigDecimal amount) {
@@ -213,10 +144,31 @@ public class BankingService {
         return amount.setScale(2);
     }
 
-    private void checkFunds(BankAccountEntity account, BigDecimal amount) {
+    private BankAccountEntity ownedApprovedAccount(UserEntity customer, long accountId) {
+        BankAccountEntity account = lockedAccount(accountId);
 
-        if (account.getBalance().compareTo(amount) < 0) {
-            throw new ValidationException("Insufficient funds.");
+        // Ownership includes joint holders, not only the original applicant.
+        if (!accounts.isOwner(accountId, customer.getId())) {
+            throw new ValidationException("You can only change your own accounts.");
+        }
+        requireApproved(account);
+        return account;
+    }
+
+    private BankAccountEntity lockedAccount(long accountId) {
+        if (accountId <= 0) {
+            throw new ValidationException("Account ID must be a positive number.");
+        }
+        BankAccountEntity account = accounts.findLockedById(accountId)
+                .orElseThrow(() -> new ValidationException("Account not found."));
+        // An earlier read in this transaction may be cached; refresh under the lock before checking funds/status.
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        return account;
+    }
+
+    private void requireApproved(BankAccountEntity account) {
+        if (account.getStatus() != AccountStatus.APPROVED) {
+            throw new ValidationException("Transactions require an approved account.");
         }
     }
 
@@ -224,5 +176,86 @@ public class BankingService {
         if (balance.compareTo(MAX_BALANCE) > 0) {
             throw new ValidationException("The resulting balance would exceed the account limit.");
         }
+    }
+
+    @Transactional
+    public BankAccountEntity withdraw(UserEntity customer, long accountId, BigDecimal amount) {
+        requireRole(customer, Role.CUSTOMER);
+        BigDecimal money = validateAmount(amount);
+        BankAccountEntity account = ownedApprovedAccount(customer, accountId);
+
+        checkFunds(account, money);
+        account.setBalance(account.getBalance().subtract(money));
+        return account;
+    }
+
+    private void checkFunds(BankAccountEntity account, BigDecimal amount) {
+
+        if (account.getBalance().compareTo(amount) < 0) {
+            throw new ValidationException("Insufficient funds.");
+        }
+    }
+
+    @Transactional
+    public void transfer(UserEntity customer, long fromAccountId, long toAccountId, BigDecimal amount) {
+        requireRole(customer, Role.CUSTOMER);
+        BigDecimal money = validateAmount(amount);
+
+        if (fromAccountId == toAccountId) {
+            throw new ValidationException("Choose two different accounts for a transfer.");
+        }
+
+        // Lock in ID order regardless of transfer direction so opposite transfers cannot deadlock each other.
+        BankAccountEntity lower = lockedAccount(Math.min(fromAccountId, toAccountId));
+        BankAccountEntity upper = lockedAccount(Math.max(fromAccountId, toAccountId));
+        BankAccountEntity source = lower.getId() == fromAccountId ? lower : upper;
+        BankAccountEntity destination = lower.getId() == toAccountId ? lower : upper;
+        // Only the source must belong to the sender; the destination may belong to another customer.
+        if (!accounts.isOwner(fromAccountId, customer.getId())) {
+            throw new ValidationException("You can only change your own accounts.");
+        }
+        requireApproved(source);
+        requireApproved(destination);
+        checkFunds(source, money);
+        BigDecimal destinationBalance = destination.getBalance().add(money);
+        checkBalanceLimit(destinationBalance);
+        source.setBalance(source.getBalance().subtract(money));
+        destination.setBalance(destinationBalance);
+        // JPA flushes both managed entities in this transaction; either both balances commit or both roll back.
+    }
+
+    public List<UserEntity> getCustomers(UserEntity employee) {
+        requireRole(employee, Role.EMPLOYEE);
+        return users.findAllByRoleOrderByIdAsc(Role.CUSTOMER);
+    }
+
+    public List<BankAccountEntity> getCustomerAccounts(UserEntity employee, long customerId) {
+        requireRole(employee, Role.EMPLOYEE);
+
+        UserEntity customer = users.findById(customerId)
+                .orElseThrow(() -> new ValidationException("Customer not found."));
+        if (customer.getRole() != Role.CUSTOMER) {
+            throw new ValidationException("That user is not a customer.");
+        }
+
+        return accounts.findOwnedByUserId(customerId);
+    }
+
+    public List<BankAccountEntity> getPendingApplications(UserEntity employee) {
+        requireRole(employee, Role.EMPLOYEE);
+        return accounts.findAllByStatusOrderByIdAsc(AccountStatus.PENDING);
+    }
+
+    @Transactional
+    public BankAccountEntity reviewApplication(UserEntity employee, long accountId, boolean approve) {
+        requireRole(employee, Role.EMPLOYEE);
+        BankAccountEntity account = lockedAccount(accountId);
+
+        if (account.getStatus() != AccountStatus.PENDING) {
+            throw new ValidationException("Only pending applications can be reviewed.");
+        }
+
+        account.setStatus(approve ? AccountStatus.APPROVED : AccountStatus.DENIED);
+        return account;
     }
 }

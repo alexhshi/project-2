@@ -26,6 +26,10 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    private ResponseEntity<ProblemDetail> problem(HttpStatus status, String detail) {
+        return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detail));
+    }
+
     @ExceptionHandler(ValidationException.class)
     ResponseEntity<ProblemDetail> validation(ValidationException exception) {
         return problem(HttpStatus.BAD_REQUEST, exception.getMessage());
@@ -65,9 +69,5 @@ public class ApiExceptionHandler {
     @ExceptionHandler({org.springframework.dao.DataAccessException.class, org.example.exception.DataAccessException.class})
     ResponseEntity<ProblemDetail> unexpected(Exception exception) {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "The request could not be completed.");
-    }
-
-    private ResponseEntity<ProblemDetail> problem(HttpStatus status, String detail) {
-        return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detail));
     }
 }

@@ -1,6 +1,6 @@
 /**
- * User and account persistence use Spring Data JPA repositories and DAO adapters.
- * The DAO interfaces preserve existing service contracts. Spring manages the
- * datasource and transactions; inherited JDBC sources are archived under scripts/legacy.
+ * Spring Data JPA repositories provide user/account persistence directly to services.
+ * Services own business rules and transaction boundaries; Spring manages the YAML-configured datasource.
+ * Inherited JDBC sources under scripts/legacy are historical references outside the application build.
  */
 package org.example.repository;

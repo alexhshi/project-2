@@ -1,5 +1,7 @@
 package org.example.util;
 
+import org.springframework.stereotype.Component;
+
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -12,6 +14,7 @@ import javax.crypto.spec.PBEKeySpec;
  * Each stored PBKDF2 hash includes its algorithm, iteration count, salt, and derived bytes so a later
  * login can repeat the derivation. Hashing does not provide a way to recover the original password.
  */
+@Component
 public final class PasswordHasher {
     private static final int ITERATIONS = 210_000;
     private static final int SALT_BYTES = 16;
@@ -29,6 +32,20 @@ public final class PasswordHasher {
         return "pbkdf2_sha256$" + ITERATIONS + "$"
                 + Base64.getEncoder().encodeToString(salt) + "$"
                 + Base64.getEncoder().encodeToString(hash);
+    }
+
+    private byte[] derive(String password, byte[] salt, int iterations) {
+        char[] characters = password.toCharArray();
+        PBEKeySpec specification = new PBEKeySpec(characters, salt, iterations, KEY_BITS);
+        Arrays.fill(characters, '\0');
+        try {
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(specification).getEncoded();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Password hashing is unavailable in this Java runtime.", e);
+        } finally {
+            specification.clearPassword();
+        }
     }
 
     /**
@@ -56,20 +73,6 @@ public final class PasswordHasher {
             return MessageDigest.isEqual(expected, derive(password, salt, iterations));
         } catch (IllegalArgumentException e) {
             return false;
-        }
-    }
-
-    private byte[] derive(String password, byte[] salt, int iterations) {
-        char[] characters = password.toCharArray();
-        PBEKeySpec specification = new PBEKeySpec(characters, salt, iterations, KEY_BITS);
-        Arrays.fill(characters, '\0');
-        try {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                    .generateSecret(specification).getEncoded();
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Password hashing is unavailable in this Java runtime.", e);
-        } finally {
-            specification.clearPassword();
         }
     }
 }

@@ -46,8 +46,7 @@ class BankConfigurationTest {
     @Test
     void bootstrapIsDisabledByDefaultWithoutCredentials() throws Exception {
         contextRunner().run(context -> {
-            assertThat(context).hasNotFailed().hasSingleBean(org.example.util.PasswordHasher.class)
-                    .doesNotHaveBean(ApplicationRunner.class);
+            assertThat(context).hasNotFailed().doesNotHaveBean(ApplicationRunner.class);
             verifyNoInteractions(auth);
         });
     }
@@ -66,7 +65,7 @@ class BankConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(ApplicationRunner.class);
                     context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments());
-                    verify(auth).ensureMasterEmployee("local.employee", "local=password");
+                    verify(auth).ensureMasterAdmin("local.employee", "local=password");
                 });
     }
 
@@ -85,7 +84,7 @@ class BankConfigurationTest {
         }).run(context -> {
             assertThat(context).hasNotFailed().hasSingleBean(ApplicationRunner.class);
             context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments());
-            verify(auth).ensureMasterEmployee("environment.employee", "environment-password");
+            verify(auth).ensureMasterAdmin("environment.employee", "environment-password");
         });
     }
 
@@ -98,7 +97,7 @@ class BankConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(ApplicationRunner.class);
                     context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments());
-                    verify(auth).ensureMasterEmployee("configured.employee", "configured-password");
+                    verify(auth).ensureMasterAdmin("configured.employee", "configured-password");
                 });
     }
 }

@@ -4,13 +4,6 @@ The former connection configuration, JDBC DAOs, and console controller live in `
 
 The inherited `scripts/RdsBankingSmokeTest.java`, `RdsPresentationRehearsal.java`, and `ResetPresentation.java` depend on these archived classes. Their original executable-JAR commands are historical; use the Project 0 checkout for the original console demonstration. These scripts do not validate the current REST application.
 
-For maintenance of an inherited script against the current classes, build the application and compile the archive separately from the project root:
+These snapshots and inherited scripts depend on the former DAO interfaces and service constructors. Project 1 services now inject Spring Data repositories directly, so the legacy sources are not compatible with the current application classes. Use a Project 0 checkout to build or run the historical console tooling.
 
-```powershell
-mvn package dependency:build-classpath "-Dmdep.outputFile=target/dependency-classpath.txt"
-$legacyClasspath = "target/classes;" + (Get-Content target/dependency-classpath.txt -Raw).Trim()
-$legacySources = (Get-ChildItem scripts/legacy/src -Recurse -Filter *.java).FullName
-javac --release 17 -cp $legacyClasspath -d target/legacy-classes $legacySources
-```
-
-Add `target/legacy-classes` to that classpath when running a legacy script. Legacy smoke and presentation scripts write to the configured database; they are not part of the normal build or Project 1 startup.
+Legacy smoke and presentation scripts write to their configured database; they are not part of the normal build or Project 1 startup.

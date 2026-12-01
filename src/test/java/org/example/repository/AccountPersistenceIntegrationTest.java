@@ -36,9 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "bank.bootstrap.enabled=false"
 })
 class AccountPersistenceIntegrationTest {
-    @Autowired private BankAccountDao accounts;
     @Autowired private BankAccountRepository repository;
-    @Autowired private UserDao users;
     @Autowired private UserRepository userRepository;
     @Autowired private BankingService banking;
     @Autowired private JdbcTemplate jdbc;
@@ -51,55 +49,56 @@ class AccountPersistenceIntegrationTest {
     void setUp() {
         repository.deleteAll();
         userRepository.deleteAll();
-        alice = users.create("alice", "unused-hash", "Alice", "Baker", "a@example.com", Role.CUSTOMER);
-        bob = users.create("bob", "unused-hash", "Bob", "Smith", "b@example.com", Role.CUSTOMER);
-        employee = users.create("staff", "unused-hash", "Emma", "Staff", "s@example.com", Role.EMPLOYEE);
+        alice = createUser("alice", "unused-hash", "Alice", "Baker", "a@example.com", Role.CUSTOMER);
+        bob = createUser("bob", "unused-hash", "Bob", "Smith", "b@example.com", Role.CUSTOMER);
+        employee = createUser("staff", "unused-hash", "Emma", "Staff", "s@example.com", Role.EMPLOYEE);
     }
 
     @Test
     void personalAndJointApplicationsPersistAllOwnersInTheExistingTables() {
-        BankAccountEntity personal = accounts.create(alice.getId());
-        BankAccountEntity joint = accounts.createJoint(alice.getId(), bob.getId());
+        BankAccountEntity personal = banking.applyForAccount(alice);
+        BankAccountEntity joint = banking.applyForJointAccount(alice, bob.getUsername());
 
         assertEquals(AccountStatus.PENDING, personal.getStatus());
         assertEquals(new BigDecimal("0.00"), personal.getBalance());
         assertEquals(alice.getId(), joint.getUserId());
-        assertEquals(List.of("alice", "bob"), accounts.findOwnerUsernames(joint.getId()));
-        assertTrue(accounts.isOwner(joint.getId(), bob.getId()));
-        assertFalse(accounts.isOwner(personal.getId(), bob.getId()));
+        assertEquals(List.of("alice", "bob"), repository.findOwnerUsernames(joint.getId()));
+        assertTrue(repository.isOwner(joint.getId(), bob.getId()));
+        assertFalse(repository.isOwner(personal.getId(), bob.getId()));
         assertEquals(List.of(personal.getId(), joint.getId()),
-                accounts.findByUserId(alice.getId()).stream().map(BankAccountEntity::getId).toList());
+                repository.findOwnedByUserId(alice.getId()).stream().map(BankAccountEntity::getId).toList());
         assertEquals(List.of(joint.getId()),
-                accounts.findByUserId(bob.getId()).stream().map(BankAccountEntity::getId).toList());
-        assertEquals(2, accounts.findPending().size());
+                repository.findOwnedByUserId(bob.getId()).stream().map(BankAccountEntity::getId).toList());
+        assertEquals(2, repository.findAllByStatusOrderByIdAsc(AccountStatus.PENDING).size());
         assertEquals(3, jdbc.queryForObject("SELECT count(*) FROM bank_account_owners", Integer.class));
     }
 
     @Test
     void invalidOwnersLeaveNoAccountOrOwnershipRecords() {
-        assertThrows(ValidationException.class, () -> accounts.create(employee.getId()));
-        assertThrows(ValidationException.class, () -> accounts.create(Long.MAX_VALUE));
-        assertThrows(ValidationException.class, () -> accounts.createJoint(alice.getId(), alice.getId()));
-        assertThrows(ValidationException.class, () -> accounts.createJoint(alice.getId(), employee.getId()));
-        assertThrows(ValidationException.class, () -> accounts.createJoint(alice.getId(), Long.MAX_VALUE));
+        UserEntity missing = new UserEntity(Long.MAX_VALUE, "missing", "unused-hash", "A", "B",
+                "missing@example.com", Role.CUSTOMER);
+        assertThrows(ValidationException.class, () -> banking.applyForAccount(employee));
+        assertThrows(ValidationException.class, () -> banking.applyForAccount(missing));
+        assertThrows(ValidationException.class, () -> banking.applyForJointAccount(alice, alice.getUsername()));
+        assertThrows(ValidationException.class, () -> banking.applyForJointAccount(alice, employee.getUsername()));
+        assertThrows(ValidationException.class, () -> banking.applyForJointAccount(alice, "missing"));
         assertEquals(0, repository.count());
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM bank_account_owners", Integer.class));
     }
 
     @Test
     void decisionsPersistAndCannotBeAppliedTwice() {
-        BankAccountEntity approved = accounts.create(alice.getId());
-        BankAccountEntity denied = accounts.create(bob.getId());
-        accounts.updateStatus(approved.getId(), AccountStatus.APPROVED);
-        accounts.updateStatus(denied.getId(), AccountStatus.DENIED);
+        BankAccountEntity approved = banking.applyForAccount(alice);
+        BankAccountEntity denied = banking.applyForAccount(bob);
+        banking.reviewApplication(employee, approved.getId(), true);
+        banking.reviewApplication(employee, denied.getId(), false);
 
-        assertEquals(AccountStatus.APPROVED, accounts.findById(approved.getId()).orElseThrow().getStatus());
-        assertEquals(AccountStatus.DENIED, accounts.findById(denied.getId()).orElseThrow().getStatus());
-        assertTrue(accounts.findPending().isEmpty());
-        assertThrows(ValidationException.class, () -> accounts.updateStatus(approved.getId(), AccountStatus.DENIED));
-        assertThrows(ValidationException.class, () -> accounts.updateStatus(denied.getId(), AccountStatus.APPROVED));
-        assertThrows(ValidationException.class, () -> accounts.updateStatus(approved.getId(), AccountStatus.PENDING));
-        assertThrows(ValidationException.class, () -> accounts.updateStatus(Long.MAX_VALUE, AccountStatus.APPROVED));
+        assertEquals(AccountStatus.APPROVED, repository.findById(approved.getId()).orElseThrow().getStatus());
+        assertEquals(AccountStatus.DENIED, repository.findById(denied.getId()).orElseThrow().getStatus());
+        assertTrue(repository.findAllByStatusOrderByIdAsc(AccountStatus.PENDING).isEmpty());
+        assertThrows(ValidationException.class, () -> banking.reviewApplication(employee, approved.getId(), false));
+        assertThrows(ValidationException.class, () -> banking.reviewApplication(employee, denied.getId(), true));
+        assertThrows(ValidationException.class, () -> banking.reviewApplication(employee, Long.MAX_VALUE, true));
     }
 
     @Test
@@ -125,19 +124,19 @@ class AccountPersistenceIntegrationTest {
         long id = approvedAccount(alice, "100.00");
         for (BigDecimal amount : new BigDecimal[]{null, BigDecimal.ZERO, new BigDecimal("-1"),
                 new BigDecimal("1.001"), new BigDecimal("100000000000000000.00")}) {
-            assertThrows(ValidationException.class, () -> accounts.deposit(id, amount));
-            assertThrows(ValidationException.class, () -> accounts.withdraw(id, amount));
+            assertThrows(ValidationException.class, () -> banking.deposit(alice, id, amount));
+            assertThrows(ValidationException.class, () -> banking.withdraw(alice, id, amount));
         }
-        assertThrows(ValidationException.class, () -> accounts.withdraw(id, new BigDecimal("100.01")));
+        assertThrows(ValidationException.class, () -> banking.withdraw(alice, id, new BigDecimal("100.01")));
         assertBalance(id, "100.00");
-        accounts.withdraw(id, new BigDecimal("100.00"));
+        banking.withdraw(alice, id, new BigDecimal("100.00"));
         assertBalance(id, "0.00");
 
-        long pending = accounts.create(bob.getId()).getId();
-        assertThrows(ValidationException.class, () -> accounts.deposit(pending, BigDecimal.ONE));
-        assertThrows(ValidationException.class, () -> accounts.withdraw(pending, BigDecimal.ONE));
+        long pending = banking.applyForAccount(bob).getId();
+        assertThrows(ValidationException.class, () -> banking.deposit(bob, pending, BigDecimal.ONE));
+        assertThrows(ValidationException.class, () -> banking.withdraw(bob, pending, BigDecimal.ONE));
         long full = approvedAccount(bob, "99999999999999999.99");
-        assertThrows(ValidationException.class, () -> accounts.deposit(full, new BigDecimal("0.01")));
+        assertThrows(ValidationException.class, () -> banking.deposit(bob, full, new BigDecimal("0.01")));
         assertBalance(full, "99999999999999999.99");
     }
 
@@ -145,12 +144,12 @@ class AccountPersistenceIntegrationTest {
     void rejectedTransfersPreserveBothBalances() {
         long source = approvedAccount(alice, "100.00");
         long destination = approvedAccount(bob, "99999999999999999.99");
-        assertThrows(ValidationException.class, () -> accounts.transfer(source, source, BigDecimal.ONE));
-        assertThrows(ValidationException.class, () -> accounts.transfer(source, destination, new BigDecimal("101")));
-        assertThrows(ValidationException.class, () -> accounts.transfer(source, destination, BigDecimal.ONE));
-        assertThrows(ValidationException.class, () -> accounts.transfer(source, Long.MAX_VALUE, BigDecimal.ONE));
-        long pending = accounts.create(bob.getId()).getId();
-        assertThrows(ValidationException.class, () -> accounts.transfer(source, pending, BigDecimal.ONE));
+        assertThrows(ValidationException.class, () -> banking.transfer(alice, source, source, BigDecimal.ONE));
+        assertThrows(ValidationException.class, () -> banking.transfer(alice, source, destination, new BigDecimal("101")));
+        assertThrows(ValidationException.class, () -> banking.transfer(alice, source, destination, BigDecimal.ONE));
+        assertThrows(ValidationException.class, () -> banking.transfer(alice, source, Long.MAX_VALUE, BigDecimal.ONE));
+        long pending = banking.applyForAccount(bob).getId();
+        assertThrows(ValidationException.class, () -> banking.transfer(alice, source, pending, BigDecimal.ONE));
         assertBalance(source, "100.00");
         assertBalance(destination, "99999999999999999.99");
     }
@@ -163,7 +162,7 @@ class AccountPersistenceIntegrationTest {
                 + "CHECK (id <> " + destination + " OR balance <= 20.00)");
         try {
             assertThrows(RuntimeException.class,
-                    () -> accounts.transfer(source, destination, new BigDecimal("10.00")));
+                    () -> banking.transfer(alice, source, destination, new BigDecimal("10.00")));
             assertBalance(source, "100.00");
             assertBalance(destination, "20.00");
         } finally {
@@ -189,7 +188,7 @@ class AccountPersistenceIntegrationTest {
         long id = approvedAccount(alice, "100.00");
         Callable<Boolean> withdraw = () -> {
             try {
-                accounts.withdraw(id, new BigDecimal("80.00"));
+                banking.withdraw(alice, id, new BigDecimal("80.00"));
                 return true;
             } catch (ValidationException exception) {
                 return false;
@@ -205,10 +204,10 @@ class AccountPersistenceIntegrationTest {
         long first = approvedAccount(alice, "100.00");
         long second = approvedAccount(bob, "100.00");
         concurrently(() -> {
-            accounts.transfer(first, second, new BigDecimal("10.00"));
+            banking.transfer(alice, first, second, new BigDecimal("10.00"));
             return true;
         }, () -> {
-            accounts.transfer(second, first, new BigDecimal("10.00"));
+            banking.transfer(bob, second, first, new BigDecimal("10.00"));
             return true;
         });
         assertBalance(first, "100.00");
@@ -219,8 +218,8 @@ class AccountPersistenceIntegrationTest {
     void lockedWriteRefreshesAnEntityReadBeforeAnotherTransactionCommitted() {
         long id = approvedAccount(alice, "100.00");
         assertThrows(ValidationException.class, () -> new TransactionTemplate(transactionManager).execute(status -> {
-            assertEquals(new BigDecimal("100.00"), accounts.findById(id).orElseThrow().getBalance());
-            CompletableFuture.runAsync(() -> accounts.withdraw(id, new BigDecimal("80.00")))
+            assertEquals(new BigDecimal("100.00"), repository.findById(id).orElseThrow().getBalance());
+            CompletableFuture.runAsync(() -> banking.withdraw(alice, id, new BigDecimal("80.00")))
                     .orTimeout(10, TimeUnit.SECONDS).join();
             banking.withdraw(alice, id, new BigDecimal("80.00"));
             return null;
@@ -228,15 +227,20 @@ class AccountPersistenceIntegrationTest {
         assertBalance(id, "20.00");
     }
 
+    private UserEntity createUser(String username, String hash, String firstName, String lastName,
+                                  String email, Role role) {
+        return userRepository.saveAndFlush(new UserEntity(0, username, hash, firstName, lastName, email, role));
+    }
+
     private long approvedAccount(UserEntity owner, String balance) {
-        long id = accounts.create(owner.getId()).getId();
-        accounts.updateStatus(id, AccountStatus.APPROVED);
-        accounts.deposit(id, new BigDecimal(balance));
+        long id = banking.applyForAccount(owner).getId();
+        banking.reviewApplication(employee, id, true);
+        banking.deposit(owner, id, new BigDecimal(balance));
         return id;
     }
 
     private void assertBalance(long id, String expected) {
-        assertEquals(new BigDecimal(expected), accounts.findById(id).orElseThrow().getBalance());
+        assertEquals(new BigDecimal(expected), repository.findById(id).orElseThrow().getBalance());
     }
 
     private <T> List<T> concurrently(Callable<T> first, Callable<T> second) throws Exception {

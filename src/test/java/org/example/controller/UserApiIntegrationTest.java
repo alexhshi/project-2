@@ -2,13 +2,14 @@ package org.example.controller;
 
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
-import org.example.exception.DuplicateUsernameException;
-import org.example.repository.UserDao;
+import org.example.exception.ValidationException;
 import org.example.repository.UserRepository;
+import org.example.service.AuthService;
 import org.example.util.PasswordHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
@@ -21,6 +22,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,9 +53,9 @@ class UserApiIntegrationTest {
             """;
 
     @Autowired private MockMvc mvc;
-    @Autowired private UserDao users;
     @Autowired private UserRepository repository;
     @Autowired private PasswordHasher passwords;
+    @Autowired private AuthService auth;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private DataSource dataSource;
     private UserEntity employee;
@@ -60,9 +66,73 @@ class UserApiIntegrationTest {
     void setUp() {
         repository.deleteAll();
         String hash = passwords.hash(PASSWORD);
-        employee = users.create("staff", hash, "Emma", "Staff", "staff@example.com", Role.EMPLOYEE);
-        admin = users.create("admin", hash, "Ada", "Admin", "admin@example.com", Role.ADMIN);
-        customer = users.create("customer", hash, "Chris", "Customer", "customer@example.com", Role.CUSTOMER);
+        employee = createUser("staff", hash, "Emma", "Staff", "staff@example.com", Role.EMPLOYEE);
+        admin = createUser("admin", hash, "Ada", "Admin", "admin@example.com", Role.ADMIN);
+        customer = createUser("customer", hash, "Chris", "Customer", "customer@example.com", Role.CUSTOMER);
+    }
+
+    private UserEntity createUser(String username, String hash, String firstName, String lastName,
+                                  String email, Role role) {
+        return repository.saveAndFlush(new UserEntity(0, username.trim().toLowerCase(Locale.ROOT), hash,
+                firstName, lastName, email, role));
+    }
+
+    @Test
+    void masterBootstrapPersistsAnAdminAndRepeatedRunsPreserveItsPassword() throws Exception {
+        UserEntity master = auth.ensureMasterAdmin(" MASTER.EMPLOYEE ", PASSWORD);
+        assertEquals(Role.ADMIN, repository.findById(master.getId()).orElseThrow().getRole());
+        assertNotEquals(PASSWORD, master.getPasswordHash());
+        assertTrue(passwords.verify(PASSWORD, master.getPasswordHash()));
+
+        UserEntity repeated = auth.ensureMasterAdmin("master.employee", PASSWORD);
+        assertEquals(master.getId(), repeated.getId());
+        assertEquals(master.getPasswordHash(), repeated.getPasswordHash());
+        assertEquals(4, repository.count());
+        assertThrows(ValidationException.class,
+                () -> auth.ensureMasterAdmin("master.employee", "incorrect-password"));
+        assertEquals(master.getPasswordHash(), repository.findById(master.getId()).orElseThrow().getPasswordHash());
+
+        mvc.perform(get("/api/v1/customers")
+                        .header(HttpHeaders.AUTHORIZATION, basic(master.getUsername(), PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void simultaneousMasterBootstrapCallsResolveToOnePersistedAdmin() throws Exception {
+        var executor = Executors.newFixedThreadPool(2);
+        var ready = new CyclicBarrier(2);
+        Callable<UserEntity> bootstrap = () -> {
+            ready.await(10, TimeUnit.SECONDS);
+            return auth.ensureMasterAdmin("parallel.admin", PASSWORD);
+        };
+        try {
+            var first = executor.submit(bootstrap);
+            var second = executor.submit(bootstrap);
+            UserEntity one = first.get(20, TimeUnit.SECONDS);
+            UserEntity two = second.get(20, TimeUnit.SECONDS);
+            assertEquals(one.getId(), two.getId());
+            assertEquals(Role.ADMIN, one.getRole());
+            assertEquals(Role.ADMIN, two.getRole());
+            assertEquals(4, repository.count());
+            assertTrue(passwords.verify(PASSWORD, repository.findByUsername("parallel.admin")
+                    .orElseThrow().getPasswordHash()));
+        } finally {
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void masterBootstrapDoesNotPromoteExistingEmployeesOrCustomers() {
+        for (UserEntity existing : new UserEntity[]{employee, customer}) {
+            assertThrows(ValidationException.class,
+                    () -> auth.ensureMasterAdmin(existing.getUsername(), PASSWORD));
+            UserEntity unchanged = repository.findById(existing.getId()).orElseThrow();
+            assertEquals(existing.getRole(), unchanged.getRole());
+            assertEquals(existing.getPasswordHash(), unchanged.getPasswordHash());
+        }
+        assertEquals(3, repository.count());
     }
 
     @Test
@@ -79,10 +149,10 @@ class UserApiIntegrationTest {
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.accounts").doesNotExist());
 
-        UserEntity saved = users.findByUsername(" ALICE_1 ").orElseThrow();
+        UserEntity saved = repository.findByUsername("alice_1").orElseThrow();
         assertNotEquals("good-password1", saved.getPasswordHash());
         assertTrue(passwords.verify("good-password1", saved.getPasswordHash()));
-        assertEquals(Role.CUSTOMER, users.findById(saved.getId()).orElseThrow().getRole());
+        assertEquals(Role.CUSTOMER, repository.findById(saved.getId()).orElseThrow().getRole());
     }
 
     @Test
@@ -91,7 +161,7 @@ class UserApiIntegrationTest {
                         .content(BODY.replace("\"username\"", "\"role\":\"ADMIN\",\"username\"")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("CUSTOMER"));
-        assertEquals(Role.CUSTOMER, users.findByUsername("alice_1").orElseThrow().getRole());
+        assertEquals(Role.CUSTOMER, repository.findByUsername("alice_1").orElseThrow().getRole());
     }
 
     @Test
@@ -106,9 +176,9 @@ class UserApiIntegrationTest {
 
     @Test
     void duplicateConstraintFailureRollsBackAndLeavesTheApplicationUsable() throws Exception {
-        assertThrows(DuplicateUsernameException.class,
-                () -> users.create(" STAFF ", "another-hash", "X", "Y", "x@example.com", Role.CUSTOMER));
-        assertEquals(Role.EMPLOYEE, users.findByUsername("staff").orElseThrow().getRole());
+        assertThrows(DataIntegrityViolationException.class,
+                () -> createUser(" STAFF ", "another-hash", "X", "Y", "x@example.com", Role.CUSTOMER));
+        assertEquals(Role.EMPLOYEE, repository.findByUsername("staff").orElseThrow().getRole());
         mvc.perform(get("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, basic("staff", PASSWORD)))
                 .andExpect(status().isOk());
     }
@@ -201,7 +271,7 @@ class UserApiIntegrationTest {
         mvc.perform(delete("/api/v1/customers/{id}", customer.getId())
                         .header(HttpHeaders.AUTHORIZATION, basic("staff", PASSWORD)))
                 .andExpect(status().isMethodNotAllowed());
-        assertTrue(users.findById(customer.getId()).isPresent());
+        assertTrue(repository.findById(customer.getId()).isPresent());
     }
 
     private String basic(String username, String password) {
@@ -216,8 +286,8 @@ class UserApiIntegrationTest {
         new ResourceDatabasePopulator(new ClassPathResource("db/migrations/001_add_admin_role.sql")).execute(dataSource);
         new ResourceDatabasePopulator(new ClassPathResource("db/migrations/001_add_admin_role.sql")).execute(dataSource);
 
-        assertTrue(users.findById(customer.getId()).isPresent());
-        UserEntity saved = users.create("new.admin", passwords.hash(PASSWORD), "New", "Admin", "a@example.com", Role.ADMIN);
-        assertEquals(Role.ADMIN, users.findById(saved.getId()).orElseThrow().getRole());
+        assertTrue(repository.findById(customer.getId()).isPresent());
+        UserEntity saved = createUser("new.admin", passwords.hash(PASSWORD), "New", "Admin", "a@example.com", Role.ADMIN);
+        assertEquals(Role.ADMIN, repository.findById(saved.getId()).orElseThrow().getRole());
     }
 }

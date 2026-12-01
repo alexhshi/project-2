@@ -7,7 +7,7 @@ import org.example.entity.UserEntity;
 import org.example.exception.ForbiddenException;
 import org.example.exception.NotFoundException;
 import org.example.exception.ValidationException;
-import org.example.repository.UserDao;
+import org.example.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +20,9 @@ import java.util.List;
 @Service
 public class UserService {
     private final AuthService auth;
-    private final UserDao users;
+    private final UserRepository users;
 
-    public UserService(AuthService auth, UserDao users) {
+    public UserService(AuthService auth, UserRepository users) {
         this.auth = auth;
         this.users = users;
     }
@@ -40,7 +40,13 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserResponse> listAllCustomerPersonalInformation(UserEntity actor) {
         requireStaff(actor);
-        return users.findCustomers().stream().map(UserResponse::from).toList();
+        return users.findAllByRoleOrderByIdAsc(Role.CUSTOMER).stream().map(UserResponse::from).toList();
+    }
+
+    private void requireStaff(UserEntity actor) {
+        if (actor == null || actor.getId() <= 0 || actor.getRole() == null || !actor.getRole().isStaff()) {
+            throw new ForbiddenException("An employee or admin login is required to view customer information.");
+        }
     }
 
     /**
@@ -57,11 +63,5 @@ public class UserService {
                 .filter(user -> user.getRole() == Role.CUSTOMER)
                 .orElseThrow(() -> new NotFoundException("Customer not found."));
         return UserResponse.from(customer);
-    }
-
-    private void requireStaff(UserEntity actor) {
-        if (actor == null || actor.getId() <= 0 || actor.getRole() == null || !actor.getRole().isStaff()) {
-            throw new ForbiddenException("An employee or admin login is required to view customer information.");
-        }
     }
 }
