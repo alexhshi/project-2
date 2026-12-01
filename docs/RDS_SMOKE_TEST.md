@@ -15,7 +15,7 @@ Use it after database setup, JDBC changes, or changes to the banking flows when 
 
 The smoke script runs separately from the automated JUnit suite and does not update the JaCoCo report. Its persistence checks use fresh JDBC connections within one Java process; they do not restart the application process or RDS instance.
 
-The separate presentation rehearsal does restart the application process. Its exact inputs, expected results, and cleanup evidence are in the [personal walkthrough](PRESENTATION_SCRIPT.md) and [rehearsal results](PRESENTATION_REHEARSAL_RESULTS.md). It has its own recovery marker, `target/presentation-rehearsal-schema.txt`; resolve an interrupted rehearsal before another run or a clean build.
+The separate presentation rehearsal does restart the application process. Its inputs and expected results are in the [personal walkthrough](PRESENTATION_SCRIPT.md). It has its own recovery marker, `target/presentation-rehearsal-schema.txt`; resolve an interrupted rehearsal before another run or a clean build.
 
 ## Before running
 

@@ -46,12 +46,12 @@ public class UserController {
      * @return 201 Created with the new customer's personal-information DTO
      */
     @PostMapping
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody CreateUserRequest request) {
+    public ResponseEntity<UserResponse> registerCustomer(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(users.registerCustomer(request));
     }
 
     /**
-     * GET /api/v1/customers: lists customer personal information for an EMPLOYEE or ADMIN.
+     * GET /api/v1/customers: lists every customer's personal information for an EMPLOYEE or ADMIN.
      * BasicAuthentication verifies the caller's credentials; UserService checks the stored role.
      * Missing/invalid credentials return 401, and an authenticated customer receives 403.
      * The header uses required=false so missing credentials reach our authentication helper
@@ -61,9 +61,9 @@ public class UserController {
      * @return 200 OK with customer DTOs; an empty list is valid, and staff records are excluded
      */
     @GetMapping
-    public ResponseEntity<List<UserResponse>> getCustomers(
+    public ResponseEntity<List<UserResponse>> listAllCustomerPersonalInformation(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        return ResponseEntity.ok(users.getCustomers(authentication.authenticate(authorization)));
+        return ResponseEntity.ok(users.listAllCustomerPersonalInformation(authentication.authenticate(authorization)));
     }
 
     /**
@@ -78,9 +78,9 @@ public class UserController {
      * @return 200 OK with the requested customer's personal-information DTO
      */
     @GetMapping("/{customerId}")
-    public ResponseEntity<UserResponse> getCustomer(
+    public ResponseEntity<UserResponse> getCustomerPersonalInformation(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable long customerId) {
-        return ResponseEntity.ok(users.getCustomer(authentication.authenticate(authorization), customerId));
+        return ResponseEntity.ok(users.getCustomerPersonalInformation(authentication.authenticate(authorization), customerId));
     }
 }

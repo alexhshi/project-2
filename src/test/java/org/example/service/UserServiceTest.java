@@ -50,8 +50,8 @@ class UserServiceTest {
         when(users.findById(1)).thenReturn(Optional.of(user(1, Role.CUSTOMER)));
 
         for (Role role : new Role[]{Role.EMPLOYEE, Role.ADMIN}) {
-            assertEquals(1, service.getCustomers(user(10, role)).size());
-            assertEquals("a@example.com", service.getCustomer(user(10, role), 1).email());
+            assertEquals(1, service.listAllCustomerPersonalInformation(user(10, role)).size());
+            assertEquals("a@example.com", service.getCustomerPersonalInformation(user(10, role), 1).email());
         }
     }
 
@@ -59,8 +59,8 @@ class UserServiceTest {
     void customersAndUnpersistedUsersCannotReadOtherCustomers() {
         for (UserEntity actor : new UserEntity[]{null, user(1, Role.CUSTOMER), user(0, Role.EMPLOYEE),
                 user(0, Role.ADMIN), user(10, null)}) {
-            assertThrows(ForbiddenException.class, () -> service.getCustomers(actor));
-            assertThrows(ForbiddenException.class, () -> service.getCustomer(actor, 1));
+            assertThrows(ForbiddenException.class, () -> service.listAllCustomerPersonalInformation(actor));
+            assertThrows(ForbiddenException.class, () -> service.getCustomerPersonalInformation(actor, 1));
         }
         verifyNoInteractions(users);
     }
@@ -73,14 +73,14 @@ class UserServiceTest {
 
         for (long id : new long[]{99, 10, 11}) {
             assertEquals("Customer not found.", assertThrows(NotFoundException.class,
-                    () -> service.getCustomer(user(20, Role.EMPLOYEE), id)).getMessage());
+                    () -> service.getCustomerPersonalInformation(user(20, Role.EMPLOYEE), id)).getMessage());
         }
     }
 
     @Test
     void invalidCustomerIdsFailBeforePersistence() {
         for (long id : new long[]{0, -1}) {
-            assertThrows(ValidationException.class, () -> service.getCustomer(user(10, Role.ADMIN), id));
+            assertThrows(ValidationException.class, () -> service.getCustomerPersonalInformation(user(10, Role.ADMIN), id));
         }
         verifyNoInteractions(users);
     }
@@ -88,7 +88,7 @@ class UserServiceTest {
     @Test
     void emptyCustomerListIsValid() {
         when(users.findCustomers()).thenReturn(List.of());
-        assertTrue(service.getCustomers(user(10, Role.EMPLOYEE)).isEmpty());
+        assertTrue(service.listAllCustomerPersonalInformation(user(10, Role.EMPLOYEE)).isEmpty());
     }
 
     private UserEntity user(long id, Role role) {

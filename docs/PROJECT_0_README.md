@@ -189,7 +189,7 @@ The isolated rehearsal uses the reset SQL, two real application processes, and a
 java -cp target/project_1-1.0-SNAPSHOT.jar scripts/RdsPresentationRehearsal.java
 ```
 
-See [rehearsal results](PRESENTATION_REHEARSAL_RESULTS.md). These checks verify behavior; the guide's timings are a pacing target for your manual practice.
+These checks verify behavior; the guide's timings are a pacing target for your manual practice.
 
 ## Stretch goals
 

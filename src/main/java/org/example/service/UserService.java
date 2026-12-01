@@ -31,13 +31,13 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> getCustomers(UserEntity actor) {
+    public List<UserResponse> listAllCustomerPersonalInformation(UserEntity actor) {
         requireStaff(actor);
         return users.findCustomers().stream().map(UserResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getCustomer(UserEntity actor, long customerId) {
+    public UserResponse getCustomerPersonalInformation(UserEntity actor, long customerId) {
         requireStaff(actor);
         if (customerId <= 0) {
             throw new ValidationException("Customer ID must be positive.");
