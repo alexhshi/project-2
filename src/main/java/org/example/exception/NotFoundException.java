@@ -1,6 +1,8 @@
 package org.example.exception;
 
-/** Signals that a requested resource does not exist so the API can return HTTP 404. */
+/**
+ * Maps to 404, including when a customer lookup targets staff, so staff records cannot be exposed.
+ */
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) {
         super(message);

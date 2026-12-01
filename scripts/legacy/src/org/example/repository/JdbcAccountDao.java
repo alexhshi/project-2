@@ -3,7 +3,7 @@ package org.example.repository;
 import org.example.config.ConnectionFactory;
 import org.example.exception.DataAccessException;
 import org.example.exception.ValidationException;
-import org.example.entity.AccountEntity;
+import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 
 import java.math.BigDecimal;
@@ -19,13 +19,13 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository-layer implementation of AccountDao using JDBC and PostgreSQL.
+ * Repository-layer implementation of BankAccountDao using JDBC and PostgreSQL.
  * Each method prepares its SQL directly. Write methods manage their own
  * connection, commit, and rollback so their complete database flow is visible.
  * BankingService checks caller permissions; this DAO rechecks current status
  * and balances while account rows are locked.
  */
-public final class JdbcAccountDao implements AccountDao {
+public final class JdbcAccountDao implements BankAccountDao {
     private static final String COLUMNS = "id, user_id, balance, status";
     // Largest balance supported by NUMERIC(19, 2).
     private static final BigDecimal MAX_BALANCE = new BigDecimal("99999999999999999.99");
@@ -38,7 +38,7 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Creates a pending account and its applicant's ownership link together. */
     @Override
-    public AccountEntity create(long userId) {
+    public BankAccountEntity create(long userId) {
         try (Connection connection = connectionFactory.getConnection()) {
             // Keep all statements in this operation in one transaction.
             connection.setAutoCommit(false);
@@ -71,7 +71,7 @@ public final class JdbcAccountDao implements AccountDao {
 
                 // Save both inserts before returning the account.
                 connection.commit();
-                return new AccountEntity(accountId, userId, balance, AccountStatus.PENDING);
+                return new BankAccountEntity(accountId, userId, balance, AccountStatus.PENDING);
             } catch (SQLException | RuntimeException exception) {
                 // Undo the operation if SQL execution or a validation check fails.
                 try {
@@ -89,7 +89,7 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Creates a pending joint account using the actual PostgreSQL stored procedure. */
     @Override
-    public AccountEntity createJoint(long applicantId, long jointOwnerId) {
+    public BankAccountEntity createJoint(long applicantId, long jointOwnerId) {
         try (Connection connection = connectionFactory.getConnection()) {
             // Keep all statements in this operation in one transaction.
             connection.setAutoCommit(false);
@@ -135,7 +135,7 @@ public final class JdbcAccountDao implements AccountDao {
                 }
 
                 connection.commit();
-                return new AccountEntity(accountId, applicantId, balance, AccountStatus.PENDING);
+                return new BankAccountEntity(accountId, applicantId, balance, AccountStatus.PENDING);
             } catch (SQLException | RuntimeException exception) {
                 // Undo the operation if SQL execution or a validation check fails.
                 try {
@@ -190,7 +190,7 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Returns an account by ID, or an empty Optional when no row matches. */
     @Override
-    public Optional<AccountEntity> findById(long id) {
+    public Optional<BankAccountEntity> findById(long id) {
         String sql = "SELECT " + COLUMNS + " FROM bank_accounts WHERE id = ?";
         try (Connection connection = connectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -206,7 +206,7 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Loads every account owned by this customer, including joint accounts. */
     @Override
-    public List<AccountEntity> findByUserId(long userId) {
+    public List<BankAccountEntity> findByUserId(long userId) {
         // Ownership comes from the join table, not just the original applicant column.
         String sql = "SELECT a.id, a.user_id, a.balance, a.status FROM bank_accounts a "
                 + "JOIN bank_account_owners o ON o.account_id = a.id WHERE o.user_id = ? ORDER BY a.id";
@@ -214,7 +214,7 @@ public final class JdbcAccountDao implements AccountDao {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             try (ResultSet resultSet = statement.executeQuery()) {
-                List<AccountEntity> accounts = new ArrayList<>();
+                List<BankAccountEntity> accounts = new ArrayList<>();
                 while (resultSet.next()) {
                     accounts.add(mapAccount(resultSet));
                 }
@@ -227,13 +227,13 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Loads the pending applications available for employee review. */
     @Override
-    public List<AccountEntity> findPending() {
+    public List<BankAccountEntity> findPending() {
         String sql = "SELECT " + COLUMNS + " FROM bank_accounts WHERE status = ? ORDER BY id";
         try (Connection connection = connectionFactory.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, AccountStatus.PENDING.name());
             try (ResultSet resultSet = statement.executeQuery()) {
-                List<AccountEntity> accounts = new ArrayList<>();
+                List<BankAccountEntity> accounts = new ArrayList<>();
                 while (resultSet.next()) {
                     accounts.add(mapAccount(resultSet));
                 }
@@ -246,7 +246,7 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Approves or denies a pending application while holding its row lock. */
     @Override
-    public AccountEntity updateStatus(long accountId, AccountStatus status) {
+    public BankAccountEntity updateStatus(long accountId, AccountStatus status) {
         if (status != AccountStatus.APPROVED && status != AccountStatus.DENIED) {
             throw new ValidationException("An application must be approved or denied.");
         }
@@ -255,7 +255,7 @@ public final class JdbcAccountDao implements AccountDao {
             connection.setAutoCommit(false);
             try {
                 // Read the latest status and keep the row locked until commit or rollback.
-                AccountEntity account;
+                BankAccountEntity account;
                 String accountSql = "SELECT " + COLUMNS + " FROM bank_accounts WHERE id = ? FOR UPDATE";
                 try (PreparedStatement statement = connection.prepareStatement(accountSql)) {
                     statement.setLong(1, accountId);
@@ -277,7 +277,7 @@ public final class JdbcAccountDao implements AccountDao {
                     statement.executeUpdate();
                 }
                 connection.commit();
-                return new AccountEntity(account.getId(), account.getUserId(), account.getBalance(), status);
+                return new BankAccountEntity(account.getId(), account.getUserId(), account.getBalance(), status);
             } catch (SQLException | RuntimeException exception) {
                 // Undo the operation if SQL execution or a validation check fails.
                 try {
@@ -295,13 +295,13 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Deposits an exact positive amount using the account's locked current balance. */
     @Override
-    public AccountEntity deposit(long accountId, BigDecimal amount) {
+    public BankAccountEntity deposit(long accountId, BigDecimal amount) {
         BigDecimal cents = validateAmount(amount);
         try (Connection connection = connectionFactory.getConnection()) {
             // Keep all statements in this operation in one transaction.
             connection.setAutoCommit(false);
             try {
-                AccountEntity account;
+                BankAccountEntity account;
                 // FOR UPDATE reads and locks this account row until commit or rollback,
                 // even after the query's ResultSet and statement close.
                 // Competing updates or locking reads wait, preventing simultaneous deposits
@@ -334,7 +334,7 @@ public final class JdbcAccountDao implements AccountDao {
                     }
                 }
                 connection.commit();
-                return new AccountEntity(account.getId(), account.getUserId(), newBalance, account.getStatus());
+                return new BankAccountEntity(account.getId(), account.getUserId(), newBalance, account.getStatus());
             } catch (SQLException | RuntimeException exception) {
                 // Undo the operation if SQL execution or a validation check fails.
                 try {
@@ -352,13 +352,13 @@ public final class JdbcAccountDao implements AccountDao {
 
     /** Withdraws money after checking the locked account is approved and has enough funds. */
     @Override
-    public AccountEntity withdraw(long accountId, BigDecimal amount) {
+    public BankAccountEntity withdraw(long accountId, BigDecimal amount) {
         BigDecimal cents = validateAmount(amount);
         try (Connection connection = connectionFactory.getConnection()) {
             // Keep all statements in this operation in one transaction.
             connection.setAutoCommit(false);
             try {
-                AccountEntity account;
+                BankAccountEntity account;
                 String accountSql = "SELECT " + COLUMNS + " FROM bank_accounts WHERE id = ? FOR UPDATE";
                 try (PreparedStatement statement = connection.prepareStatement(accountSql)) {
                     statement.setLong(1, accountId);
@@ -387,7 +387,7 @@ public final class JdbcAccountDao implements AccountDao {
                     }
                 }
                 connection.commit();
-                return new AccountEntity(account.getId(), account.getUserId(), newBalance, account.getStatus());
+                return new BankAccountEntity(account.getId(), account.getUserId(), newBalance, account.getStatus());
             } catch (SQLException | RuntimeException exception) {
                 // Undo the operation if SQL execution or a validation check fails.
                 try {
@@ -418,8 +418,8 @@ public final class JdbcAccountDao implements AccountDao {
                 // Consistent lock ordering avoids opposite transfers each holding the other's row.
                 long lowerId = Math.min(fromAccountId, toAccountId);
                 long upperId = Math.max(fromAccountId, toAccountId);
-                AccountEntity lower;
-                AccountEntity upper;
+                BankAccountEntity lower;
+                BankAccountEntity upper;
                 String lockSql = "SELECT " + COLUMNS + " FROM bank_accounts WHERE id = ? FOR UPDATE";
                 try (PreparedStatement statement = connection.prepareStatement(lockSql)) {
                     statement.setLong(1, lowerId);
@@ -440,8 +440,8 @@ public final class JdbcAccountDao implements AccountDao {
                 }
 
                 // Restore the requested direction after acquiring the locks in ID order.
-                AccountEntity source = lower.getId() == fromAccountId ? lower : upper;
-                AccountEntity destination = lower.getId() == toAccountId ? lower : upper;
+                BankAccountEntity source = lower.getId() == fromAccountId ? lower : upper;
+                BankAccountEntity destination = lower.getId() == toAccountId ? lower : upper;
                 if (source.getStatus() != AccountStatus.APPROVED
                         || destination.getStatus() != AccountStatus.APPROVED) {
                     throw new ValidationException("Only approved accounts can receive or send funds.");
@@ -501,10 +501,10 @@ public final class JdbcAccountDao implements AccountDao {
         }
     }
 
-    /** Converts the current ResultSet row into an AccountEntity after the caller calls next(). */
-    private static AccountEntity mapAccount(ResultSet resultSet) throws SQLException {
+    /** Converts the current ResultSet row into an BankAccountEntity after the caller calls next(). */
+    private static BankAccountEntity mapAccount(ResultSet resultSet) throws SQLException {
         // user_id identifies the original applicant; all owners are in bank_account_owners.
-        return new AccountEntity(resultSet.getLong("id"), resultSet.getLong("user_id"),
+        return new BankAccountEntity(resultSet.getLong("id"), resultSet.getLong("user_id"),
                 resultSet.getBigDecimal("balance"),
                 AccountStatus.valueOf(resultSet.getString("status")));
     }

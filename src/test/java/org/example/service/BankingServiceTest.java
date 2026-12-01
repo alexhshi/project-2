@@ -1,11 +1,11 @@
 package org.example.service;
 
 import org.example.exception.ValidationException;
-import org.example.entity.AccountEntity;
+import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
-import org.example.repository.AccountDao;
+import org.example.repository.BankAccountDao;
 import org.example.repository.UserDao;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,14 +28,14 @@ class BankingServiceTest {
     @Mock
     private UserDao users;
     @Mock
-    private AccountDao accounts;
+    private BankAccountDao accounts;
 
     private BankingService service;
     private UserEntity customer;
     private UserEntity otherCustomer;
     private UserEntity employee;
-    private AccountEntity checking;
-    private AccountEntity recipient;
+    private BankAccountEntity checking;
+    private BankAccountEntity recipient;
 
     @BeforeEach
     void setUp() {
@@ -43,13 +43,13 @@ class BankingServiceTest {
         customer = new UserEntity(1, "alice", "hash", "Alice", "Baker", "a@example.com", Role.CUSTOMER);
         otherCustomer = new UserEntity(2, "bob", "hash", "Bob", "Smith", "b@example.com", Role.CUSTOMER);
         employee = new UserEntity(3, "staff", "hash", "Emma", "Staff", "e@example.com", Role.EMPLOYEE);
-        checking = new AccountEntity(10, customer.getId(), new BigDecimal("100.00"), AccountStatus.APPROVED);
-        recipient = new AccountEntity(20, otherCustomer.getId(), new BigDecimal("20.00"), AccountStatus.APPROVED);
+        checking = new BankAccountEntity(10, customer.getId(), new BigDecimal("100.00"), AccountStatus.APPROVED);
+        recipient = new BankAccountEntity(20, otherCustomer.getId(), new BigDecimal("20.00"), AccountStatus.APPROVED);
     }
 
     @Test
     void applicationIsCreatedForTheLoggedInCustomer() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
         when(accounts.create(customer.getId())).thenReturn(pending);
 
         assertSame(pending, service.applyForAccount(customer));
@@ -60,8 +60,8 @@ class BankingServiceTest {
 
     @Test
     void customerAccountsAreLookedUpUsingTheLoggedInCustomerId() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
-        List<AccountEntity> owned = Arrays.asList(checking, pending);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        List<BankAccountEntity> owned = Arrays.asList(checking, pending);
         when(accounts.findByUserId(customer.getId())).thenReturn(owned);
 
         assertSame(owned, service.getMyAccounts(customer));
@@ -75,7 +75,7 @@ class BankingServiceTest {
         givenAccount(checking);
         givenOwnership(checking, customer);
         BigDecimal amount = new BigDecimal("10.25");
-        AccountEntity updated = new AccountEntity(10, customer.getId(), new BigDecimal("110.25"), AccountStatus.APPROVED);
+        BankAccountEntity updated = new BankAccountEntity(10, customer.getId(), new BigDecimal("110.25"), AccountStatus.APPROVED);
         when(accounts.deposit(checking.getId(), amount)).thenReturn(updated);
 
         assertSame(updated, service.deposit(customer, checking.getId(), amount));
@@ -88,7 +88,7 @@ class BankingServiceTest {
     void wholeDollarAmountIsNormalizedToCents() {
         givenAccount(checking);
         givenOwnership(checking, customer);
-        AccountEntity updated = new AccountEntity(10, customer.getId(), new BigDecimal("101.00"), AccountStatus.APPROVED);
+        BankAccountEntity updated = new BankAccountEntity(10, customer.getId(), new BigDecimal("101.00"), AccountStatus.APPROVED);
         when(accounts.deposit(checking.getId(), new BigDecimal("1.00"))).thenReturn(updated);
 
         assertSame(updated, service.deposit(customer, checking.getId(), BigDecimal.ONE));
@@ -101,7 +101,7 @@ class BankingServiceTest {
         givenAccount(checking);
         givenOwnership(checking, customer);
         BigDecimal amount = new BigDecimal("100.00");
-        AccountEntity empty = new AccountEntity(10, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
+        BankAccountEntity empty = new BankAccountEntity(10, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
         when(accounts.withdraw(checking.getId(), amount)).thenReturn(empty);
 
         assertSame(empty, service.withdraw(customer, checking.getId(), amount));
@@ -126,7 +126,7 @@ class BankingServiceTest {
 
     @Test
     void transferCanSendBetweenOwnAccountsAndNormalizesTheAmount() {
-        AccountEntity savings = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
+        BankAccountEntity savings = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
         givenAccount(checking);
         givenAccount(savings);
         givenOwnership(checking, customer);
@@ -151,7 +151,7 @@ class BankingServiceTest {
 
     @Test
     void depositCannotOverflowDatabasePrecision() {
-        AccountEntity rich = new AccountEntity(30, customer.getId(), new BigDecimal("99999999999999999.99"), AccountStatus.APPROVED);
+        BankAccountEntity rich = new BankAccountEntity(30, customer.getId(), new BigDecimal("99999999999999999.99"), AccountStatus.APPROVED);
         givenAccount(rich);
         givenOwnership(rich, customer);
 
@@ -163,9 +163,9 @@ class BankingServiceTest {
 
     @Test
     void exactMaximumBalanceIsAccepted() {
-        AccountEntity empty = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
+        BankAccountEntity empty = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
         BigDecimal maximum = new BigDecimal("99999999999999999.99");
-        AccountEntity updated = new AccountEntity(30, customer.getId(), maximum, AccountStatus.APPROVED);
+        BankAccountEntity updated = new BankAccountEntity(30, customer.getId(), maximum, AccountStatus.APPROVED);
         givenAccount(empty);
         givenOwnership(empty, customer);
         when(accounts.deposit(empty.getId(), maximum)).thenReturn(updated);
@@ -177,7 +177,7 @@ class BankingServiceTest {
 
     @Test
     void transferCannotOverflowRecipientBalance() {
-        AccountEntity rich = new AccountEntity(30, otherCustomer.getId(), new BigDecimal("99999999999999999.99"), AccountStatus.APPROVED);
+        BankAccountEntity rich = new BankAccountEntity(30, otherCustomer.getId(), new BigDecimal("99999999999999999.99"), AccountStatus.APPROVED);
         givenAccount(checking);
         givenOwnership(checking, customer);
         givenAccount(rich);
@@ -222,7 +222,7 @@ class BankingServiceTest {
         givenOwnership(checking, customer);
         for (AccountStatus status : new AccountStatus[]{AccountStatus.PENDING, AccountStatus.DENIED}) {
             long id = status == AccountStatus.PENDING ? 30 : 40;
-            AccountEntity inactive = new AccountEntity(id, customer.getId(), new BigDecimal("0.00"), status);
+            BankAccountEntity inactive = new BankAccountEntity(id, customer.getId(), new BigDecimal("0.00"), status);
             givenAccount(inactive);
             givenOwnership(inactive, customer);
 
@@ -274,7 +274,7 @@ class BankingServiceTest {
 
     @Test
     void employeeCanViewCustomerAccountsAndBalance() {
-        List<AccountEntity> owned = Arrays.asList(checking);
+        List<BankAccountEntity> owned = Arrays.asList(checking);
         when(users.findById(customer.getId())).thenReturn(Optional.of(customer));
         when(accounts.findByUserId(customer.getId())).thenReturn(owned);
 
@@ -286,8 +286,8 @@ class BankingServiceTest {
 
     @Test
     void employeeCanListPendingApplications() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
-        List<AccountEntity> pendingApplications = Arrays.asList(pending);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        List<BankAccountEntity> pendingApplications = Arrays.asList(pending);
         when(accounts.findPending()).thenReturn(pendingApplications);
 
         assertSame(pendingApplications, service.getPendingApplications(employee));
@@ -297,8 +297,8 @@ class BankingServiceTest {
 
     @Test
     void employeeCanApproveAnApplication() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
-        AccountEntity approved = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity approved = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.APPROVED);
         givenAccount(pending);
         when(accounts.updateStatus(pending.getId(), AccountStatus.APPROVED)).thenReturn(approved);
 
@@ -309,8 +309,8 @@ class BankingServiceTest {
 
     @Test
     void employeeCanDenyAnApplication() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
-        AccountEntity denied = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.DENIED);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity denied = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.DENIED);
         givenAccount(pending);
         when(accounts.updateStatus(pending.getId(), AccountStatus.DENIED)).thenReturn(denied);
 
@@ -321,7 +321,7 @@ class BankingServiceTest {
 
     @Test
     void decidedApplicationsCannotBeReviewedAgain() {
-        AccountEntity denied = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.DENIED);
+        BankAccountEntity denied = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.DENIED);
         givenAccount(checking);
         givenAccount(denied);
 
@@ -377,7 +377,7 @@ class BankingServiceTest {
 
     @Test
     void jointApplicationUsesTwoDifferentExistingCustomers() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
         when(users.findByUsername("bob")).thenReturn(Optional.of(otherCustomer));
         when(accounts.createJoint(customer.getId(), otherCustomer.getId())).thenReturn(pending);
 
@@ -450,7 +450,7 @@ class BankingServiceTest {
         givenAccount(checking);
         givenOwnership(checking, otherCustomer);
         BigDecimal amount = new BigDecimal("5.00");
-        AccountEntity updated = new AccountEntity(checking.getId(), customer.getId(), new BigDecimal("105.00"), AccountStatus.APPROVED);
+        BankAccountEntity updated = new BankAccountEntity(checking.getId(), customer.getId(), new BigDecimal("105.00"), AccountStatus.APPROVED);
         when(accounts.deposit(checking.getId(), amount)).thenReturn(updated);
 
         assertSame(updated, service.deposit(otherCustomer, checking.getId(), amount));
@@ -465,7 +465,7 @@ class BankingServiceTest {
         givenAccount(checking);
         givenOwnership(checking, otherCustomer);
         BigDecimal amount = new BigDecimal("10.00");
-        AccountEntity updated = new AccountEntity(checking.getId(), customer.getId(), new BigDecimal("90.00"), AccountStatus.APPROVED);
+        BankAccountEntity updated = new BankAccountEntity(checking.getId(), customer.getId(), new BigDecimal("90.00"), AccountStatus.APPROVED);
         when(accounts.withdraw(checking.getId(), amount)).thenReturn(updated);
 
         assertSame(updated, service.withdraw(otherCustomer, checking.getId(), amount));
@@ -488,7 +488,7 @@ class BankingServiceTest {
 
     @Test
     void coownersCannotTransactUntilTheJointApplicationIsApproved() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
         givenAccount(pending);
         givenOwnership(pending, otherCustomer);
 
@@ -519,7 +519,7 @@ class BankingServiceTest {
 
     @Test
     void accountListingIncludesAccountsWhereTheCustomerIsACoowner() {
-        List<AccountEntity> shared = Arrays.asList(checking);
+        List<BankAccountEntity> shared = Arrays.asList(checking);
         when(accounts.findByUserId(otherCustomer.getId())).thenReturn(shared);
 
         assertSame(shared, service.getMyAccounts(otherCustomer));
@@ -544,7 +544,7 @@ class BankingServiceTest {
 
     @Test
     void employeeCanViewHolderUsernamesForAPendingAccountWithoutBeingAnOwner() {
-        AccountEntity pending = new AccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), new BigDecimal("0.00"), AccountStatus.PENDING);
         givenAccount(pending);
         List<String> names = Arrays.asList("alice", "bob");
         when(accounts.findOwnerUsernames(pending.getId())).thenReturn(names);
@@ -589,11 +589,11 @@ class BankingServiceTest {
         verify(accounts, never()).isOwner(anyLong(), anyLong());
     }
 
-    private void givenAccount(AccountEntity account) {
+    private void givenAccount(BankAccountEntity account) {
         when(accounts.findById(account.getId())).thenReturn(Optional.of(account));
     }
 
-    private void givenOwnership(AccountEntity account, UserEntity owner) {
+    private void givenOwnership(BankAccountEntity account, UserEntity owner) {
         when(accounts.isOwner(account.getId(), owner.getId())).thenReturn(true);
     }
 

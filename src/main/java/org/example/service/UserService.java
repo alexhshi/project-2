@@ -13,7 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Registers customers and checks staff permissions before returning customer personal-information DTOs. */
+/**
+ * Controls customer-information access and returns DTOs without exposing persisted credentials.
+ * Credential validation and hashing stay in AuthService.
+ */
 @Service
 public class UserService {
     private final AuthService auth;
@@ -30,12 +33,20 @@ public class UserService {
                 request.getFirstName(), request.getLastName(), request.getEmail()));
     }
 
+    /**
+     * Lets EMPLOYEE and ADMIN callers read every CUSTOMER's personal information.
+     * There is no employee-to-customer assignment filter; staff users are excluded from the results.
+     */
     @Transactional(readOnly = true)
     public List<UserResponse> listAllCustomerPersonalInformation(UserEntity actor) {
         requireStaff(actor);
         return users.findCustomers().stream().map(UserResponse::from).toList();
     }
 
+    /**
+     * Returns one CUSTOMER to a staff caller. Staff IDs and missing IDs both produce not-found errors,
+     * keeping this route restricted to customer records rather than exposing employee/admin details.
+     */
     @Transactional(readOnly = true)
     public UserResponse getCustomerPersonalInformation(UserEntity actor, long customerId) {
         requireStaff(actor);

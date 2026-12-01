@@ -16,7 +16,7 @@ Checked items are implemented in the current code. Unchecked items still need im
 
 The implemented user routes are `POST /api/v1/customers`, `GET /api/v1/customers`, and `GET /api/v1/customers/{customerId}`. Both GET routes require authenticated EMPLOYEE or ADMIN credentials. See [user API setup](USER_API.md).
 
-The shared account persistence foundation has also been implemented: `AccountEntity`, `AccountRepository`, and `JpaAccountDao` now use Spring Data JPA for accounts and joint ownership. `BankingService` uses Spring-managed transactions, and the old JDBC connection configuration and console classes are archived under [scripts/legacy](../scripts/legacy/README.md).
+The shared account persistence foundation has also been implemented: `BankAccountEntity`, `BankAccountRepository`, and `JpaBankAccountDao` now use Spring Data JPA for accounts and joint ownership. `BankingService` uses Spring-managed transactions, and the old JDBC connection configuration and console classes are archived under [scripts/legacy](../scripts/legacy/README.md).
 
 ## Alexander
 

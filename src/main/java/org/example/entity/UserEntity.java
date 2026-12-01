@@ -10,7 +10,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Maps a bank_users database row to a JPA object; controllers return UserResponse instead of this entity. */
+/**
+ * JPA uses field access, so public setters are unnecessary. Controllers return UserResponse DTOs;
+ * JsonIgnore is an additional safeguard against accidental hash serialization.
+ */
 @Entity
 @Table(name = "bank_users")
 public class UserEntity {
@@ -39,6 +42,7 @@ public class UserEntity {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    /** Required by JPA when loading rows. */
     protected UserEntity() {
     }
 

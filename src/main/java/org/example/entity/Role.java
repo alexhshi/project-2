@@ -1,12 +1,13 @@
 package org.example.entity;
 
-/** Defines the customer, employee, and admin roles used to check banking permissions. */
+/**
+ * Declaring ADMIN here does not automatically grant permissions; services must apply their own rules.
+ */
 public enum Role {
     CUSTOMER,
     EMPLOYEE,
     ADMIN;
 
-    /** Shared with the account migration: admins inherit employee visibility. */
     public boolean isStaff() {
         return this == EMPLOYEE || this == ADMIN;
     }

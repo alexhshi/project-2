@@ -2,7 +2,7 @@ package org.example.controller;
 
 import org.example.exception.DataAccessException;
 import org.example.exception.ValidationException;
-import org.example.entity.AccountEntity;
+import org.example.entity.BankAccountEntity;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
 import org.example.service.AuthService;
@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
+ * Archived Project 0 controller, excluded from the Spring Boot build and REST routes.
+ * AccountEntity references were renamed to BankAccountEntity only to keep this source compatible
+ * with the current shared classes when compiling legacy scripts separately.
+ *
  * Controller layer: reads user choices through Scanner and displays console results.
  * A real terminal's Console hides passwords; other prompts continue to use Scanner.
  * Calls AuthService for registration/login and BankingService for account operations.
@@ -158,7 +162,7 @@ public class ConsoleController {
                         break;
                     case 2:
                         // Creation submits a pending application; it does not approve the account.
-                        AccountEntity account = bankingService.applyForAccount(customer);
+                        BankAccountEntity account = bankingService.applyForAccount(customer);
                         out.println("Application submitted for account #" + account.getId()
                                 + ". An employee must approve it before transactions are available.");
                         break;
@@ -241,7 +245,7 @@ public class ConsoleController {
     private void applyForJointAccount(UserEntity customer) {
         String otherUsername = readLine("Other customer's existing username: ");
         // The service resolves the username to a user ID and requests an account with both owners.
-        AccountEntity account = bankingService.applyForJointAccount(customer, otherUsername);
+        BankAccountEntity account = bankingService.applyForJointAccount(customer, otherUsername);
         out.println("Joint application submitted for account #" + account.getId()
                 + ". An employee must approve it before either customer can make transactions.");
     }
@@ -251,7 +255,7 @@ public class ConsoleController {
         long accountId = readId("Account ID: ");
         BigDecimal amount = readAmount();
         // The service checks ownership/approval/amount; the repository commits the balance change.
-        AccountEntity account = bankingService.deposit(customer, accountId, amount);
+        BankAccountEntity account = bankingService.deposit(customer, accountId, amount);
         out.println("Deposit complete. Balance: $" + money(account.getBalance()));
     }
 
@@ -259,7 +263,7 @@ public class ConsoleController {
     private void withdraw(UserEntity customer) {
         long accountId = readId("Account ID: ");
         BigDecimal amount = readAmount();
-        AccountEntity account = bankingService.withdraw(customer, accountId, amount);
+        BankAccountEntity account = bankingService.withdraw(customer, accountId, amount);
         out.println("Withdrawal complete. Balance: $" + money(account.getBalance()));
     }
 
@@ -279,7 +283,7 @@ public class ConsoleController {
     private void reviewApplication(UserEntity employee, boolean approve) {
         long accountId = readId("Pending account ID: ");
         // The service requires an employee and a pending application before requesting the update.
-        AccountEntity account = bankingService.reviewApplication(employee, accountId, approve);
+        BankAccountEntity account = bankingService.reviewApplication(employee, accountId, approve);
         out.println("Account #" + account.getId() + " is " + account.getStatus() + ".");
     }
 
@@ -298,12 +302,12 @@ public class ConsoleController {
     }
 
     /** Displays account details for the current customer or employee. */
-    private void printAccounts(UserEntity actor, List<AccountEntity> accounts) {
+    private void printAccounts(UserEntity actor, List<BankAccountEntity> accounts) {
         if (accounts.isEmpty()) {
             out.println("No accounts found.");
             return;
         }
-        for (AccountEntity account : accounts) {
+        for (BankAccountEntity account : accounts) {
             // The service checks viewing permissions and returns all owners, including joint owners.
             // String.join() turns the username list into text such as "alice, bob".
             String owners = String.join(", ", bankingService.getAccountOwnerUsernames(actor, account.getId()));

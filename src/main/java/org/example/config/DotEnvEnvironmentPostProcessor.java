@@ -9,12 +9,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 
-/** Loads the local .env file into Spring's settings before startup; process environment takes precedence. */
+/**
+ * Registered through META-INF/spring.factories so .env values can resolve YAML placeholders before
+ * beans are created. The file is optional when deployments supply settings through their environment.
+ */
 public class DotEnvEnvironmentPostProcessor implements EnvironmentPostProcessor {
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         Path file = Path.of(".env");
         if (Files.isRegularFile(file)) {
+            // Keep .env below process-environment and other existing property sources.
             environment.getPropertySources().addLast(new MapPropertySource("localDotEnv",
                     new HashMap<>(DotEnv.load(file))));
         }

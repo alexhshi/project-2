@@ -1,6 +1,6 @@
 package org.example.repository;
 
-import org.example.entity.AccountEntity;
+import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.*;
         "bank.bootstrap.enabled=false"
 })
 class AccountPersistenceIntegrationTest {
-    @Autowired private AccountDao accounts;
-    @Autowired private AccountRepository repository;
+    @Autowired private BankAccountDao accounts;
+    @Autowired private BankAccountRepository repository;
     @Autowired private UserDao users;
     @Autowired private UserRepository userRepository;
     @Autowired private BankingService banking;
@@ -58,8 +58,8 @@ class AccountPersistenceIntegrationTest {
 
     @Test
     void personalAndJointApplicationsPersistAllOwnersInTheExistingTables() {
-        AccountEntity personal = accounts.create(alice.getId());
-        AccountEntity joint = accounts.createJoint(alice.getId(), bob.getId());
+        BankAccountEntity personal = accounts.create(alice.getId());
+        BankAccountEntity joint = accounts.createJoint(alice.getId(), bob.getId());
 
         assertEquals(AccountStatus.PENDING, personal.getStatus());
         assertEquals(new BigDecimal("0.00"), personal.getBalance());
@@ -68,9 +68,9 @@ class AccountPersistenceIntegrationTest {
         assertTrue(accounts.isOwner(joint.getId(), bob.getId()));
         assertFalse(accounts.isOwner(personal.getId(), bob.getId()));
         assertEquals(List.of(personal.getId(), joint.getId()),
-                accounts.findByUserId(alice.getId()).stream().map(AccountEntity::getId).toList());
+                accounts.findByUserId(alice.getId()).stream().map(BankAccountEntity::getId).toList());
         assertEquals(List.of(joint.getId()),
-                accounts.findByUserId(bob.getId()).stream().map(AccountEntity::getId).toList());
+                accounts.findByUserId(bob.getId()).stream().map(BankAccountEntity::getId).toList());
         assertEquals(2, accounts.findPending().size());
         assertEquals(3, jdbc.queryForObject("SELECT count(*) FROM bank_account_owners", Integer.class));
     }
@@ -88,8 +88,8 @@ class AccountPersistenceIntegrationTest {
 
     @Test
     void decisionsPersistAndCannotBeAppliedTwice() {
-        AccountEntity approved = accounts.create(alice.getId());
-        AccountEntity denied = accounts.create(bob.getId());
+        BankAccountEntity approved = accounts.create(alice.getId());
+        BankAccountEntity denied = accounts.create(bob.getId());
         accounts.updateStatus(approved.getId(), AccountStatus.APPROVED);
         accounts.updateStatus(denied.getId(), AccountStatus.DENIED);
 
@@ -104,7 +104,7 @@ class AccountPersistenceIntegrationTest {
 
     @Test
     void jointOwnersUseTheSpringManagedBankingServiceWithExistingPermissionChecks() {
-        AccountEntity joint = banking.applyForJointAccount(alice, " BOB ");
+        BankAccountEntity joint = banking.applyForJointAccount(alice, " BOB ");
         banking.reviewApplication(employee, joint.getId(), true);
         banking.deposit(bob, joint.getId(), new BigDecimal("50.00"));
         banking.withdraw(alice, joint.getId(), new BigDecimal("10.00"));
@@ -112,7 +112,7 @@ class AccountPersistenceIntegrationTest {
         assertEquals(List.of("alice", "bob"), banking.getAccountOwnerUsernames(employee, joint.getId()));
         assertEquals(joint.getId(), banking.getCustomerAccounts(employee, bob.getId()).get(0).getId());
 
-        AccountEntity personal = banking.applyForAccount(alice);
+        BankAccountEntity personal = banking.applyForAccount(alice);
         banking.reviewApplication(employee, personal.getId(), true);
         assertThrows(ValidationException.class, () -> banking.deposit(bob, personal.getId(), BigDecimal.ONE));
         banking.transfer(bob, joint.getId(), personal.getId(), new BigDecimal("5.00"));

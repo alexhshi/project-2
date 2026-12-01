@@ -3,7 +3,10 @@ package org.example.controller.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Carries registration fields from an HTTP request; it excludes roles to prevent staff self-registration. */
+/**
+ * A role is intentionally absent: public registration always assigns CUSTOMER.
+ * The original password is used for hashing and must not appear in responses or logs.
+ */
 public class CreateUserRequest {
     @NotBlank(message = "Username is required.")
     private String username;

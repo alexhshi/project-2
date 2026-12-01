@@ -1,6 +1,6 @@
 package org.example.exception;
 
-/** Signals missing or invalid login credentials so the API can return HTTP 401. */
+/** Maps unusable credentials to 401 with a Basic authentication challenge. */
 public class UnauthorizedException extends RuntimeException {
     public UnauthorizedException() {
         super("Valid banking user credentials are required.");

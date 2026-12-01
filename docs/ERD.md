@@ -10,7 +10,7 @@ The Java classes in `org.example.entity` represent the database records:
 | Java type | Database mapping |
 |---|---|
 | [`UserEntity`](../src/main/java/org/example/entity/UserEntity.java) | A row in `bank_users`, for a customer or employee |
-| [`AccountEntity`](../src/main/java/org/example/entity/AccountEntity.java) | A row in `bank_accounts`, including its applicant, balance, and status |
+| [`BankAccountEntity`](../src/main/java/org/example/entity/BankAccountEntity.java) | A row in `bank_accounts`, including its applicant, balance, and status |
 | `Role` | Enum matching the values in `bank_users.role` |
 | `AccountStatus` | Enum matching the values in `bank_accounts.status` |
 
@@ -72,7 +72,7 @@ script backfills existing applicants into the ownership table without changing b
 
 ## How single and joint accounts are represented
 
-Both use **one `bank_accounts` row and one `AccountEntity`**. Count the ownership
+Both use **one `bank_accounts` row and one `BankAccountEntity`**. Count the ownership
 rows for that account ID to understand its ownership type:
 
 | Ownership rows for the account | Meaning |

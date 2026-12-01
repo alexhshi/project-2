@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Keeps the existing service/account contract while replacing user SQL with Spring Data JPA. */
+/**
+ * Adapts the existing UserDao contract to Spring Data and translates duplicate inserts for the API.
+ */
 @Repository
 @Transactional(readOnly = true)
 public class JpaUserDao implements UserDao {
@@ -22,6 +24,10 @@ public class JpaUserDao implements UserDao {
         this.users = users;
     }
 
+    /**
+     * Flush here so uniqueness failures can be translated before returning. Flush does not commit;
+     * the insert still belongs to Spring's surrounding transaction.
+     */
     @Override
     @Transactional
     public UserEntity create(String username, String passwordHash, String firstName, String lastName,
@@ -32,6 +38,7 @@ public class JpaUserDao implements UserDao {
         } catch (DataIntegrityViolationException exception) {
             // Also handle two registrations that pass the service's initial lookup concurrently.
             for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+                // SQLSTATE 23505 identifies a uniqueness violation; the user table has a unique username.
                 if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
                     throw new DuplicateUsernameException();
                 }

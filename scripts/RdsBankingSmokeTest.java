@@ -4,11 +4,11 @@ import org.example.config.JdbcConnectionFactory;
 import org.example.controller.ConsoleController;
 import org.example.exception.DataAccessException;
 import org.example.exception.ValidationException;
-import org.example.entity.AccountEntity;
+import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
 import org.example.entity.UserEntity;
-import org.example.repository.AccountDao;
+import org.example.repository.BankAccountDao;
 import org.example.repository.JdbcAccountDao;
 import org.example.repository.JdbcUserDao;
 import org.example.repository.UserDao;
@@ -172,7 +172,7 @@ public final class RdsBankingSmokeTest {
         pass("project schema and stored procedure initialized and reapplied in isolation");
 
         UserDao users = new JdbcUserDao(isolated);
-        AccountDao accounts = new JdbcAccountDao(isolated);
+        BankAccountDao accounts = new JdbcAccountDao(isolated);
         AuthService auth = new AuthService(users, new PasswordHasher());
         BankingService bank = new BankingService(users, accounts);
         String password = "Smoke9!" + UUID.randomUUID().toString().replace("-", "");
@@ -206,9 +206,9 @@ public final class RdsBankingSmokeTest {
         pass("customer and employee registration and login");
 
         stage = "applications and employee review";
-        AccountEntity source = bank.applyForAccount(customer);
-        AccountEntity destination = bank.applyForAccount(recipient);
-        AccountEntity denied = bank.applyForAccount(customer);
+        BankAccountEntity source = bank.applyForAccount(customer);
+        BankAccountEntity destination = bank.applyForAccount(recipient);
+        BankAccountEntity denied = bank.applyForAccount(customer);
         require(source.getStatus() == AccountStatus.PENDING, "new application pending");
         require(bank.getPendingApplications(employee).size() == 3, "pending applications visible");
         reject(() -> bank.deposit(customer, source.getId(), money("1")), "pending deposit rejected");
@@ -283,7 +283,7 @@ public final class RdsBankingSmokeTest {
 
         stage = "committed persistence after reconnect";
         UserDao freshUsers = new JdbcUserDao(isolated);
-        AccountDao freshAccounts = new JdbcAccountDao(isolated);
+        BankAccountDao freshAccounts = new JdbcAccountDao(isolated);
         AuthService freshAuth = new AuthService(freshUsers, new PasswordHasher());
         BankingService freshBank = new BankingService(freshUsers, freshAccounts);
         require(freshAuth.login(customer.getUsername(), password).getId() == customer.getId(), "login persists");
@@ -319,8 +319,8 @@ public final class RdsBankingSmokeTest {
         pass("master bootstrap preserves credentials and public employee signup is blocked");
 
         stage = "Scanner employee registration login and account review";
-        AccountEntity consoleApproval = freshBank.applyForAccount(customer);
-        AccountEntity consoleDenial = freshBank.applyForAccount(customer);
+        BankAccountEntity consoleApproval = freshBank.applyForAccount(customer);
+        BankAccountEntity consoleDenial = freshBank.applyForAccount(customer);
         String employeeUsername = "smoke.console.employee";
         ByteArrayOutputStream employeeBuffer = new ByteArrayOutputStream();
         // Log in as the bootstrap employee, create another employee through its protected
@@ -377,9 +377,9 @@ public final class RdsBankingSmokeTest {
      * @param password generated application password for test users, not the database password
      * @throws Exception if a joint-account check or database operation fails
      */
-    private void verifyJointAccounts(AuthService auth, BankingService bank, AccountDao accounts,
+    private void verifyJointAccounts(AuthService auth, BankingService bank, BankAccountDao accounts,
                                      UserEntity customer, UserEntity coOwner, UserEntity employee,
-                                     AccountEntity destination, String password) throws Exception {
+                                     BankAccountEntity destination, String password) throws Exception {
         stage = "stored procedure rejects invalid joint owners atomically";
         long originalAccounts = rowCount("bank_accounts");
         long originalOwners = rowCount("bank_account_owners");
@@ -391,7 +391,7 @@ public final class RdsBankingSmokeTest {
         pass("procedure validation rolls back account and ownership creation");
 
         stage = "joint account creation through JDBC procedure";
-        AccountEntity joint = bank.applyForJointAccount(customer,
+        BankAccountEntity joint = bank.applyForJointAccount(customer,
                 "  " + coOwner.getUsername().toUpperCase(java.util.Locale.ROOT) + "  ");
         require(joint.getStatus() == AccountStatus.PENDING, "joint application pending");
         require(accounts.isOwner(joint.getId(), customer.getId()), "applicant is an owner");
@@ -451,7 +451,7 @@ public final class RdsBankingSmokeTest {
             }
         }
         require(!accounts.isOwner(joint.getId(), outsider.getId()), "rejected owner was not added");
-        AccountDao fresh = new JdbcAccountDao(isolated);
+        BankAccountDao fresh = new JdbcAccountDao(isolated);
         require(fresh.isOwner(joint.getId(), coOwner.getId()), "joint ownership survives reconnect");
         balance(fresh, joint.getId(), "35.05");
         pass("joint ownership and balances persist with procedure status checks");
@@ -567,7 +567,7 @@ public final class RdsBankingSmokeTest {
      * @param source source account expected to contain 55.00
      * @param destination recipient account expected to contain 20.00
      */
-    private static void balances(AccountDao accounts, AccountEntity source, AccountEntity destination) {
+    private static void balances(BankAccountDao accounts, BankAccountEntity source, BankAccountEntity destination) {
         balance(accounts, source.getId(), "55.00");
         balance(accounts, destination.getId(), "20.00");
     }
@@ -579,8 +579,8 @@ public final class RdsBankingSmokeTest {
      * @param id test-account identifier
      * @param expected expected decimal amount
      */
-    private static void balance(AccountDao accounts, long id, String expected) {
-        AccountEntity account = accounts.findById(id).orElseThrow(() -> new SmokeFailure("persisted account exists"));
+    private static void balance(BankAccountDao accounts, long id, String expected) {
+        BankAccountEntity account = accounts.findById(id).orElseThrow(() -> new SmokeFailure("persisted account exists"));
         require(account.getBalance().compareTo(money(expected)) == 0, "persisted balance matches");
     }
 

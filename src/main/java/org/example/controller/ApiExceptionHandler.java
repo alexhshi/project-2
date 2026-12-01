@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-/** Converts application errors into HTTP error responses without exposing credentials or database details. */
+/**
+ * Centralizes REST errors so controllers do not repeat exception handling.
+ * Database failures use a fixed message to avoid exposing SQL or connection details.
+ */
 @RestControllerAdvice
 public class ApiExceptionHandler {
     @ExceptionHandler(DuplicateUsernameException.class)
@@ -41,6 +44,7 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Request body or customer ID is invalid.");
     }
 
+    /** WWW-Authenticate tells clients which authentication scheme to use when retrying. */
     @ExceptionHandler(UnauthorizedException.class)
     ResponseEntity<ProblemDetail> unauthorized(UnauthorizedException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

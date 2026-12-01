@@ -18,10 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Exposes customer registration and customer personal-information routes under /api/v1/customers.
- * Spring converts request JSON into request DTOs and response DTOs into JSON.
- * Business rules and persistence are delegated to UserService; passwords and hashes are excluded
- * from UserResponse. ApiExceptionHandler converts application exceptions into HTTP error responses.
+ * Public customer registration and staff-only personal-information views.
+ * UserResponse excludes credentials and JPA relationships; UserService enforces permissions.
  */
 @RestController
 @RequestMapping("/api/v1/customers")
@@ -29,21 +27,14 @@ public class UserController {
     private final UserService users;
     private final BasicAuthentication authentication;
 
-    /** Spring injects the user service and the helper that verifies HTTP Basic credentials. */
     public UserController(UserService users, BasicAuthentication authentication) {
         this.users = users;
         this.authentication = authentication;
     }
 
     /**
-     * POST /api/v1/customers: publicly registers a new CUSTOMER; no login is required.
-     * RequestBody reads the registration JSON, and Valid checks the DTO's validation annotations
-     * before this method runs. The service applies the remaining validation and hashes the password.
-     * Public registration cannot grant EMPLOYEE or ADMIN. Invalid input returns 400;
-     * an already registered username returns 409.
-     *
-     * @param request registration details, including the username and original password
-     * @return 201 Created with the new customer's personal-information DTO
+     * No login is required. The service always assigns CUSTOMER, so request fields cannot grant
+     * staff privileges. Returns 201 on success, 400 for invalid input, or 409 for an existing username.
      */
     @PostMapping
     public ResponseEntity<UserResponse> registerCustomer(@Valid @RequestBody CreateUserRequest request) {
@@ -51,14 +42,9 @@ public class UserController {
     }
 
     /**
-     * GET /api/v1/customers: lists every customer's personal information for an EMPLOYEE or ADMIN.
-     * BasicAuthentication verifies the caller's credentials; UserService checks the stored role.
-     * Missing/invalid credentials return 401, and an authenticated customer receives 403.
-     * The header uses required=false so missing credentials reach our authentication helper
-     * and produce 401 instead of Spring treating the missing header as a 400 request error.
-     *
-     * @param authorization the Authorization header containing HTTP Basic credentials, or null
-     * @return 200 OK with customer DTOs; an empty list is valid, and staff records are excluded
+     * EMPLOYEE and ADMIN can list every CUSTOMER; there is no assigned-customer filter.
+     * required=false lets missing credentials reach our helper and produce 401 rather than
+     * Spring's missing-header 400. Authenticated customers receive 403.
      */
     @GetMapping
     public ResponseEntity<List<UserResponse>> listAllCustomerPersonalInformation(
@@ -67,15 +53,8 @@ public class UserController {
     }
 
     /**
-     * GET /api/v1/customers/{customerId}: returns one customer's personal information to staff.
-     * PathVariable reads the customer ID from the URL; it does not identify the caller.
-     * The caller is authenticated from the Authorization header and must be EMPLOYEE or ADMIN.
-     * Invalid IDs return 400; a missing customer or an ID belonging to staff returns 404.
-     * Missing/invalid credentials return 401, and authenticated customers receive 403.
-     *
-     * @param authorization the Authorization header containing HTTP Basic credentials, or null
-     * @param customerId the ID of the customer whose information is requested
-     * @return 200 OK with the requested customer's personal-information DTO
+     * EMPLOYEE and ADMIN can look up one CUSTOMER. The URL ID is the target, not the caller's identity.
+     * Missing customers and staff IDs both return 404 so this route cannot expose staff records.
      */
     @GetMapping("/{customerId}")
     public ResponseEntity<UserResponse> getCustomerPersonalInformation(

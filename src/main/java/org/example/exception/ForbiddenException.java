@@ -1,6 +1,6 @@
 package org.example.exception;
 
-/** Signals that the caller lacks permission for an operation so the API can return HTTP 403. */
+/** Maps permission failures to 403; invalid login credentials use UnauthorizedException instead. */
 public class ForbiddenException extends RuntimeException {
     public ForbiddenException(String message) {
         super(message);

@@ -12,7 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Validates registrations and authenticates users without exposing stored passwords. */
+/**
+ * Owns credential validation and hashing independently of HTTP. BasicAuthentication adapts headers
+ * to login(), while UserService handles request/response DTOs and customer-information access.
+ */
 @Service
 public class AuthService {
     private final UserDao users;
@@ -23,13 +26,17 @@ public class AuthService {
         this.passwords = passwords;
     }
 
+    /** Public customer registration always chooses CUSTOMER here, regardless of extra request fields. */
     @Transactional
     public UserEntity registerCustomer(String username, String password, String firstName,
                                  String lastName, String email) {
         return register(username, password, firstName, lastName, email, Role.CUSTOMER);
     }
 
-    /** Staff provisioning is a service operation; public registration always creates customers. */
+    /**
+     * The actor must come from authentication, not a request-supplied ID or role.
+     * Staff creation is not exposed through a public route.
+     */
     @Transactional
     public UserEntity registerEmployee(UserEntity employee, String username, String password, String firstName,
                                        String lastName, String email) {
@@ -40,7 +47,10 @@ public class AuthService {
         return register(username, password, firstName, lastName, email, Role.EMPLOYEE);
     }
 
-    /** An employee cannot grant ADMIN. No public endpoint exposes role assignment. */
+    /**
+     * No public route exposes admin creation. Requiring an existing ADMIN means the first admin
+     * must be provisioned separately; employees cannot grant this role.
+     */
     @Transactional
     public UserEntity registerAdmin(UserEntity admin, String username, String password, String firstName,
                                     String lastName, String email) {
@@ -51,9 +61,8 @@ public class AuthService {
     }
 
     /**
-     * Creates the configured master employee during startup if its username is unused.
-     * Repeated starts verify the existing employee instead of resetting its password
-     * or promoting an existing customer. Credentials are supplied by the .env config.
+     * Repeated startup verifies the configured employee instead of resetting their password or
+     * promoting an existing customer. BankConfiguration supplies YAML-resolved credentials.
      */
     public UserEntity ensureMasterEmployee(String username, String password) {
         String normalizedUsername = normalizeUsername(username);
@@ -81,6 +90,10 @@ public class AuthService {
         return master;
     }
 
+    /**
+     * Called by BasicAuthentication, not a separate /login route. Missing users and incorrect
+     * passwords produce the same message; verification does not update the stored user.
+     */
     @Transactional(readOnly = true)
     public UserEntity login(String username, String password) {
         if (username == null || username.trim().isEmpty() || password == null
@@ -112,7 +125,6 @@ public class AuthService {
                 cleanLastName, cleanEmail, role);
     }
 
-    /** Applies the same username/password rules to registration and master setup. */
     private void validateCredentials(String normalizedUsername, String password) {
         if (!normalizedUsername.matches("[a-z0-9_.-]{3,50}")) {
             throw new ValidationException("Username must contain 3-50 letters, digits, dots, underscores, or hyphens.");

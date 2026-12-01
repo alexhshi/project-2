@@ -3,7 +3,9 @@ package org.example;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Starts the Spring Boot banking REST server and loads its application components. */
+/**
+ * REST application entry point; component scanning starts here and covers org.example subpackages.
+ */
 @SpringBootApplication
 public class Main {
     public static void main(String[] args) {

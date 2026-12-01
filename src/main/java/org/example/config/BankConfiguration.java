@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-/** Registers password hashing and bootstraps the first employee using application.yml settings. */
+/**
+ * Supplies password hashing and optional first-employee setup; Spring Boot configures the datasource from YAML.
+ */
 @Configuration
 public class BankConfiguration {
     @Bean
@@ -16,7 +18,10 @@ public class BankConfiguration {
         return new PasswordHasher();
     }
 
-    /** Explicit opt-in prevents application startup from creating users unexpectedly. */
+    /**
+     * Bootstrap is opt-in to avoid unexpected user creation. It creates or verifies the employee
+     * using YAML-resolved credentials; it never grants ADMIN or resets an existing password.
+     */
     @Bean
     @ConditionalOnProperty(name = "bank.bootstrap.enabled", havingValue = "true")
     ApplicationRunner masterEmployee(AuthService auth, Environment environment) {

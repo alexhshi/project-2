@@ -8,13 +8,20 @@ import java.util.Arrays;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Creates salted PBKDF2 password hashes and verifies login passwords against stored hashes. */
+/**
+ * Each stored PBKDF2 hash includes its algorithm, iteration count, salt, and derived bytes so a later
+ * login can repeat the derivation. Hashing does not provide a way to recover the original password.
+ */
 public final class PasswordHasher {
     private static final int ITERATIONS = 210_000;
     private static final int SALT_BYTES = 16;
     private static final int KEY_BITS = 256;
     private final SecureRandom random = new SecureRandom();
 
+    /**
+     * Fresh salts mean equal passwords need not have equal hashes.
+     * Storage format: {@code pbkdf2_sha256$iterations$salt$hash}, with Base64 byte fields.
+     */
     public String hash(String password) {
         byte[] salt = new byte[SALT_BYTES];
         random.nextBytes(salt);
@@ -24,6 +31,9 @@ public final class PasswordHasher {
                 + Base64.getEncoder().encodeToString(hash);
     }
 
+    /**
+     * Reuses the stored parameters because a newly generated random hash cannot be compared directly.
+     */
     public boolean verify(String password, String encodedHash) {
         if (password == null || encodedHash == null) {
             return false;
@@ -34,6 +44,7 @@ public final class PasswordHasher {
                 return false;
             }
             int iterations = Integer.parseInt(parts[1]);
+            // Bound the work requested by a stored value before performing an expensive derivation.
             if (iterations < 10_000 || iterations > 1_000_000) {
                 return false;
             }
