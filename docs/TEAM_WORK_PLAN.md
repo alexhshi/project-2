@@ -1,63 +1,64 @@
-# Project 1: Two-person work plan
+# Project 1: Team work plan
 
-Scope comes from the Project 1 assignment in the root README. Use the training repository's `examples/week_2/springdemo` as the reference for the Spring Boot structure. Reuse Project 0's banking rules and tests wherever they still apply.
+Follow the Project 1 requirements in the [README](../README.md) and Week 2's `examples/week_2/springdemo` structure: **controller → service → repository**. Reuse the existing banking rules and validation from Project 0.
 
-David's user-side implementation is available for local review: see [user API setup](USER_API.md) and [the proposed integration contract for Alexander](ALEXANDER_INTEGRATION.md). Account persistence and joint ownership have also been migrated to JPA; see [account persistence](ACCOUNT_PERSISTENCE.md). Alexander's remaining work includes account HTTP endpoints/DTOs and admin account operations. The contract is a proposal awaiting his review, not an agreed decision.
+Checked items are implemented in the current code. Unchecked items still need implementation, integration, review, or manual verification.
 
-## Follow the Week 2 example
+## David
 
-| Week 2 example | Banking application equivalent |
+- [x] Set up Spring Boot following Week 2's `springdemo` structure.
+- [x] Convert user persistence from JDBC to Spring Data JPA.
+- [x] Add REST endpoints for customer registration and employee access to customer personal information.
+- [x] Add user request/response DTOs that exclude passwords, password hashes, and entity relationships from responses.
+- [x] Add user-side support for the ADMIN role, including staff access to customer personal information and prevention of public staff/admin role assignment.
+- [x] Update and add service tests for these features, plus HTTP/JPA integration tests.
+- [ ] Review the shared ADMIN behavior and initial admin provisioning with Alexander.
+
+The implemented user routes are `POST /api/v1/customers`, `GET /api/v1/customers`, and `GET /api/v1/customers/{customerId}`. Both GET routes require authenticated EMPLOYEE or ADMIN credentials. See [user API setup](USER_API.md).
+
+The shared account persistence foundation has also been implemented: `AccountEntity`, `AccountRepository`, and `JpaAccountDao` now use Spring Data JPA for accounts and joint ownership. `BankingService` uses Spring-managed transactions, and the old JDBC connection configuration and console classes are archived under [scripts/legacy](../scripts/legacy/README.md).
+
+## Alexander
+
+- [x] Convert account persistence and joint ownership from JDBC to Spring Data JPA. This foundation is already implemented in the shared code.
+- [ ] Review and build on the existing account JPA mappings, DAO, and banking service rather than creating duplicate repository implementations.
+- [ ] Add REST endpoints for personal/joint account applications, balances, employee approval/denial, deposits, withdrawals, and transfers.
+- [ ] Reuse the existing banking rules and validation when exposing those operations through HTTP, including role checks, ownership, approval status, positive amounts, balance limits, and overdraft prevention.
+- [ ] Add admin functionality to view/edit all accounts, approve/deny applications, perform transactions on all accounts, and cancel accounts.
+- [ ] Add account request/response DTOs. Return flat account data and owner IDs or usernames rather than serializing JPA entities.
+- [ ] Update and add service tests for the new admin/cancellation behavior, plus HTTP integration tests for the account endpoints and permissions.
+
+JPA persistence tests already cover personal/joint ownership, application decisions, money operations, transfer rollback, concurrent withdrawals, opposite transfers, and refreshing stale account state. Account HTTP endpoints and admin account operations are still pending. Existing customer/employee banking checks do not automatically give ADMIN access to all accounts.
+
+For account routes, reuse `BasicAuthentication.authenticate()` to identify the caller and `ApiExceptionHandler` for errors. Keep the existing ownership mapping: `userId` identifies the original applicant, while the owners collection uses `bank_account_owners` without cascading changes to users. Preserve the existing refresh/row-lock checks and ascending account-ID lock order for atomic transfers.
+
+## Together
+
+- [ ] Review user/account relationships, endpoint paths, shared authentication, DTO fields, error responses, and ownership of shared files with Alexander.
+- [x] Provide SQL table-creation scripts and configure PostgreSQL AWS RDS through the YAML datasource and private `.env` values.
+- [x] Initialize the separate `project_1` schema and verify Spring Boot startup/JPA schema validation against RDS.
+- [ ] Coordinate any further SQL changes needed for admin account cancellation and verify fresh database setup against the final mappings.
+- [ ] Agree on and provision employee/admin test logins for the final API checks. Public customer registration must continue to assign CUSTOMER only.
+- [ ] Test the API through Postman. The [user collection](postman/Project_1_Users.postman_collection.json) is prepared; run it and add account/admin requests as those endpoints become available.
+- [x] Meet the 80% service-layer coverage target in the current implementation. The latest `mvn clean verify` passed 105 tests with 100% service-line coverage.
+- [ ] Maintain at least 80% service-layer coverage after the remaining features are integrated, and verify real PostgreSQL banking transactions through the API.
+- [ ] Prepare and rehearse the 10-minute demonstration and 5-minute Q&A. Demonstrate the running application through HTTP/Postman requests; update the historical console presentation materials.
+
+## Next steps
+
+1. Review and share the existing Spring Boot/JPA foundation, including shared authentication, permissions, and the initial ADMIN provisioning approach.
+2. Alexander adds account controllers and DTOs on top of the existing banking service and repositories, then implements admin account permissions and cancellation.
+3. Coordinate any account-state/schema changes and add tests for the new behavior. Preserve atomic transfers, account locking, and joint ownership.
+4. Run `mvn clean verify`, then run the complete user/account/admin Postman flow against the Project 1 RDS schema. Check unauthorized access, invalid amounts, overdrafts, and cancelled-account behavior.
+5. Divide the demonstration between both teammates and rehearse within the 10-minute limit, followed by 5 minutes for questions.
+
+## Week 2 structure
+
+| Layer | Responsibility |
 | --- | --- |
-| `SpringdemoApplication` | Spring Boot entry point replacing console startup |
-| `StudentController` | REST controllers receiving HTTP requests and returning `ResponseEntity` responses |
-| `StudentService` | `@Service` classes using constructor injection and `@Transactional` for database changes |
-| `StudentRepository` | User/account repositories extending `JpaRepository` |
-| `repository/entity` | JPA entities for users, accounts, and joint ownership |
-| `CreateStudentRequest`, `StudentResponse` | Request/response DTOs; responses avoid circular user/account relationships |
-| `application.yml` | PostgreSQL AWS RDS connection configuration |
+| Controller | Receive HTTP requests, validate request DTOs, resolve the authenticated caller, and return response DTOs with appropriate status codes. |
+| Service | Enforce banking rules, permissions, ownership, and transaction boundaries. |
+| Repository | Persist/query JPA entities through interfaces extending `JpaRepository`; existing DAO adapters preserve the service contracts. |
+| Configuration | Use `application.yml` for datasource/shared settings and `.env` for private values. Spring Boot manages connections. |
 
-The assignment does not specify HTTP Basic authentication, JWT, OAuth, or Spring Security, and the Week 2 demo does not implement them. They are not deliverables in this plan. Preserve the existing banking role and ownership checks and extend them for the required admin operations. Customer registration with a username/password is required; a new login endpoint or authentication framework is not explicitly listed in the assignment.
-
-The user-side implementation uses a small HTTP Basic adapter around the existing login service to verify the caller of staff-only routes. It does not add Spring Security or a token/login endpoint. This keeps personal-information access tied to a verified employee/admin rather than a caller-supplied identity.
-
-## Already implemented in Project 0
-
-These features need adaptation to REST/JPA, rather than being built again from scratch:
-
-- Customer registration, password hashing, and existing login logic in `AuthService`.
-- Personal and joint account applications and account ownership checks.
-- Deposits, withdrawals, transfers, positive-amount validation, balance limits, and overdraft prevention.
-- Employee customer/account views and account application approval/denial.
-- PostgreSQL tables, sample data, and a joint-account stored procedure invoked through JDBC.
-- Service-layer JUnit tests and JaCoCo coverage configuration.
-
-JPA transaction handling now replaces the JDBC repository transaction code. Account HTTP endpoints and the new admin behavior remain necessary to complete the assignment.
-
-## Split the remaining work
-
-| Owner | Migration work | New required work |
-| --- | --- | --- |
-| You | Set up Spring Boot following the demo; configure RDS; convert user persistence to JPA; expose customer registration and employee customer-information views through controllers and DTOs | User-side support for the ADMIN role, coordinated with the teammate's account operations |
-| Teammate | Build on the migrated JPA account persistence and joint ownership; expose applications, account/balance views, employee approval/denial, deposits, withdrawals, and transfers through controllers and DTOs | Admin viewing/editing of all accounts, approval/denial and money operations across all accounts, and account cancellation |
-| Both | Adapt existing service tests for your respective changes, add Postman requests for your endpoints, and update the SQL scripts together | Tests for the new admin/cancellation behavior and the final presentation |
-
-Each person implements the controller, service, repository, entities, DTOs, and tests needed for their own features. Coordinate changes to shared entities and SQL before editing them.
-
-The teammate's existing banking features are mostly migration work. Admin behavior and cancellation are the main new banking features. Your existing registration and employee lookup behavior is also migration work. Reassess the workload after the Spring Boot setup and first JPA-backed endpoint are working.
-
-## Work order
-
-1. **Together:** agree on user/account JPA relationships, request/response DTO fields, and endpoint paths. Identify shared files so only one person edits each at a time.
-2. **You:** add the Spring Boot entry point, Maven configuration, and database configuration using the demo's structure. Merge this setup so both people can build on it.
-3. **Separately:** implement your assigned features. Reuse existing service validation. Preserve joint ownership and ensure a transfer updates both balances in one transaction.
-4. **Together:** integrate the user and account changes, including the ADMIN role and cancellation state. Verify customer, employee, and admin behavior against the README.
-5. **Both:** run service tests and check the assignment's 80% service coverage target. Use Postman to test registration, personal/joint applications, employee views and decisions, banking operations, admin actions, and invalid amounts/overdrafts. Confirm the SQL scripts and RDS configuration support a fresh setup.
-6. **Together:** prepare a 10-minute demonstration of the running application through HTTP requests, followed by 5 minutes for questions. Divide the demonstration around the features each person worked on.
-
-Use short feature branches and have the other person review each pull request. The teammate needs collaborator access to the private `project_1` repository before cloning it.
-
-## Required versus optional
-
-- **Required:** Spring Boot; Controller -> Service -> Repository; REST HTTP requests; customer registration; personal/joint accounts; valid deposits/withdrawals/transfers; employee customer information and account decisions; all listed admin features; service-layer JUnit coverage; Postman testing; SQL table creation; PostgreSQL AWS RDS through Spring JPA; entities and DTOs; the presentation.
-- **Encouraged:** TDD and sample data. Reuse the inherited sample data where it fits the updated schema.
-- **Stretch goal:** a stored procedure invoked from the new application. Project 0 already has one, but retaining it in the JPA implementation is optional after the required features work.
+TDD and sample data are encouraged. Invoking a stored procedure is a stretch goal; current JPA joint applications use the ownership mapping directly and do not invoke the archived JDBC procedure.

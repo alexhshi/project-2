@@ -1,6 +1,6 @@
 # User API setup and review
 
-This implements David's user-side scope on the `David` branch: Spring Boot setup, JPA user persistence, customer registration, staff views of personal information, user DTOs, ADMIN user support, and service tests. Account persistence and joint ownership now also use JPA; see [account persistence](ACCOUNT_PERSISTENCE.md). Account endpoints/DTOs and admin account operations remain Alexander's work. The new implementation files still need to be committed and shared for review.
+This implements David's user-side scope on the `David` branch: Spring Boot setup, JPA user persistence, customer registration, staff views of personal information, user DTOs, ADMIN user support, and service tests. Account persistence and joint ownership now also use JPA. Account endpoints/DTOs and admin account operations remain Alexander's work; see the [team work plan](TEAM_WORK_PLAN.md) for current responsibilities.
 
 ## Database and private configuration
 

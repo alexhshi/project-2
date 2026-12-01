@@ -7,8 +7,6 @@ This repository starts from [Project 0](https://github.com/d4hy/project_0), pres
 - See [the two-person work plan](docs/TEAM_WORK_PLAN.md) for ownership, integration steps, and acceptance checks.
 - Follow the training repository's `examples/week_2/springdemo` patterns for REST controllers, services, JPA repositories/entities, and request/response DTOs. The work plan separates inherited features from migration work and new requirements.
 - See [user API setup and review instructions](docs/USER_API.md) for database setup, endpoint examples, test coverage, and the Postman collection.
-- See [account persistence](docs/ACCOUNT_PERSISTENCE.md) for JPA ownership mapping, transaction/locking behavior, and the remaining account work.
-- See [the proposed integration contract for Alexander](docs/ALEXANDER_INTEGRATION.md) before changing user/account relationships or shared roles. These decisions are pending his review.
 - [Project 0's original README](docs/PROJECT_0_README.md) and console presentation scripts are historical references; their console/JAR-classpath commands do not run the Spring Boot REST application. The former JDBC connection configuration, repositories, and console controller are archived under [scripts/legacy](scripts/legacy/README.md) and excluded from the application build.
 - The Maven artifact is named `project_1`; the packaged application is `target/project_1-1.0-SNAPSHOT.jar`.
 - Local credentials and build output are excluded. The Spring application reads `.env`, including quoted values; process environment settings take precedence. Reuse the RDS credentials with a separate `project_1` schema to preserve Project 0 data. Schema changes are manual; startup validates the schema.
