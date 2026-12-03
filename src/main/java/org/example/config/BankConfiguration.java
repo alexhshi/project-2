@@ -28,6 +28,17 @@ public class BankConfiguration {
      * YAML maps MASTER_EMPLOYEE_USERNAME and MASTER_EMPLOYEE_PASSWORD from .env or the process
      * environment to the bank.bootstrap properties read below. These legacy variable names are
      * retained for compatibility; the account they configure now receives ADMIN.
+     *
+     * The lambda's args parameter is supplied later, when Boot runs the returned startup task.
+     * It contains application command-line arguments, such as --server.port=8081 passed when
+     * launching the JAR. This task reads credentials from configuration, so it does not use args.
+     *
+     * @param auth the AuthService bean that Spring injects; creates or verifies the master ADMIN
+     *             through ensureMasterAdmin(username, password)
+     * @param environment Spring's configuration reader, injected by Spring; reads the resolved
+     *                    bank.bootstrap.username and bank.bootstrap.password values from YAML,
+     *                    including values supplied by .env or the process environment
+     * @return a startup task that Boot runs after creating the application beans
      */
     @Bean
     @ConditionalOnProperty(name = "bank.bootstrap.enabled", havingValue = "true")

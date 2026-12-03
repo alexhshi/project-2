@@ -279,6 +279,76 @@ class UserApiIntegrationTest {
     }
 
     @Test
+    void adminCanRegisterAnEmployeeButCannotGrantAdminThroughTheRequest() throws Exception {
+        String body = """
+                {"username":" New.Staff ","password":"new-staff-password","firstName":" New ",
+                 "lastName":" Staff ","email":" new.staff@example.com ","role":"ADMIN"}
+                """;
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(body)
+                        .header(HttpHeaders.AUTHORIZATION, basic("admin", PASSWORD)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("new.staff"))
+                .andExpect(jsonPath("$.firstName").value("New"))
+                .andExpect(jsonPath("$.role").value("EMPLOYEE"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(content().string(not(containsString("new-staff-password"))));
+
+        UserEntity saved = repository.findByUsername("new.staff").orElseThrow();
+        assertEquals(Role.EMPLOYEE, saved.getRole());
+        assertTrue(passwords.verify("new-staff-password", saved.getPasswordHash()));
+        assertNotEquals("new-staff-password", saved.getPasswordHash());
+        mvc.perform(get("/api/v1/customers")
+                        .header(HttpHeaders.AUTHORIZATION, basic("new.staff", "new-staff-password")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void employeesAndCustomersCannotProvisionEmployees() throws Exception {
+        for (String username : new String[]{"staff", "customer"}) {
+            mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(BODY)
+                            .header(HttpHeaders.AUTHORIZATION, basic(username, PASSWORD)))
+                    .andExpect(status().isForbidden());
+        }
+        assertEquals(3, repository.count());
+    }
+
+    @Test
+    void employeeRegistrationRequiresValidAdminCredentials() throws Exception {
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("Basic")));
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(BODY)
+                        .header(HttpHeaders.AUTHORIZATION, basic("admin", "wrong-password")))
+                .andExpect(status().isUnauthorized());
+        assertEquals(3, repository.count());
+    }
+
+    @Test
+    void employeeRegistrationRejectsInvalidOrMalformedRequests() throws Exception {
+        for (String body : new String[]{"{", "{}", BODY.replace("good-password1", "short"),
+                BODY.replace("alice@example.com", "invalid")}) {
+            mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(body)
+                            .header(HttpHeaders.AUTHORIZATION, basic("admin", PASSWORD)))
+                    .andExpect(status().isBadRequest());
+        }
+        assertEquals(3, repository.count());
+    }
+
+    @Test
+    void employeeRegistrationCannotOverwriteAnExistingCustomerOrStaffAccount() throws Exception {
+        for (String username : new String[]{"staff", "customer", "admin"}) {
+            mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY.replace(" Alice_1 ", username))
+                            .header(HttpHeaders.AUTHORIZATION, basic("admin", PASSWORD)))
+                    .andExpect(status().isConflict());
+        }
+        assertEquals(Role.CUSTOMER, repository.findById(customer.getId()).orElseThrow().getRole());
+        assertEquals(Role.EMPLOYEE, repository.findById(employee.getId()).orElseThrow().getRole());
+        assertEquals(3, repository.count());
+    }
+
+    @Test
     void schemaMigrationPreservesExistingUsersAndAllowsAdmin() {
         repository.deleteById(admin.getId());
         jdbc.execute("ALTER TABLE bank_users DROP CONSTRAINT bank_users_role_valid");

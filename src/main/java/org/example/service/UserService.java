@@ -34,6 +34,19 @@ public class UserService {
     }
 
     /**
+     * Called by UserController's protected employee-registration route. Only ADMIN may provision
+     * employees through HTTP; AuthService still owns validation, hashing and EMPLOYEE assignment.
+     */
+    @Transactional
+    public UserResponse registerEmployee(UserEntity actor, CreateUserRequest request) {
+        if (actor == null || actor.getId() <= 0 || actor.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("An admin login is required to create an employee.");
+        }
+        return UserResponse.from(auth.registerEmployee(actor, request.getUsername(), request.getPassword(),
+                request.getFirstName(), request.getLastName(), request.getEmail()));
+    }
+
+    /**
      * Lets EMPLOYEE and ADMIN callers read every CUSTOMER's personal information.
      * There is no employee-to-customer assignment filter; staff users are excluded from the results.
      */

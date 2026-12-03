@@ -5,6 +5,7 @@ import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,13 @@ public interface BankAccountRepository extends JpaRepository<BankAccountEntity, 
     List<String> findOwnerUsernames(@Param("accountId") long accountId);
 
     List<BankAccountEntity> findAllByStatusOrderByIdAsc(AccountStatus status);
+
+    List<BankAccountEntity> findAllByOrderByIdAsc();
+
+    /** Uses PostgreSQL CALL directly, without JDBC function/procedure escape-mode ambiguity. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "CALL close_bank_account(:accountId)", nativeQuery = true)
+    void closeAccount(@Param("accountId") long accountId);
 
     /**
      * Locks the account row for a write until the surrounding transaction ends.

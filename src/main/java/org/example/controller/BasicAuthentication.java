@@ -12,6 +12,18 @@ import java.util.Base64;
 /**
  * Adapts HTTP Basic headers to AuthService.login() so controllers can share header parsing
  * and AuthService stays independent of HTTP. Services authorize the returned user's actions.
+ *
+ * Spring creates this Component and supplies it to UserController through its constructor.
+ * For each request to these protected user routes, UserController calls
+ * authenticate(authorization) before passing the identified user to UserService:
+ * - listAllCustomerPersonalInformation(): GET /api/v1/customers
+ * - getCustomerPersonalInformation(): GET /api/v1/customers/{customerId}
+ * - registerEmployee(): POST /api/v1/employees
+ *
+ * The controller passes the request's Authorization header. This helper reads its username and
+ * password, calls AuthService.login() to verify them, and returns the caller's UserEntity.
+ * UserService then requires EMPLOYEE/ADMIN for reads and ADMIN for employee creation. Public customer registration
+ * (POST /api/v1/customers) does not call this helper because registration does not require a login.
  */
 @Component
 public class BasicAuthentication {

@@ -3,6 +3,7 @@ package org.example.service;
 import jakarta.persistence.EntityManager;
 import org.mockito.ArgumentCaptor;
 import org.example.exception.ValidationException;
+import org.example.exception.ForbiddenException;
 import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
@@ -217,7 +218,7 @@ class BankingServiceTest {
         givenAccount(recipient);
         givenAccount(checking);
         givenOwnership(checking, customer);
-        for (AccountStatus status : new AccountStatus[]{AccountStatus.PENDING, AccountStatus.DENIED}) {
+        for (AccountStatus status : new AccountStatus[]{AccountStatus.PENDING, AccountStatus.DENIED, AccountStatus.CLOSED}) {
             long id = status == AccountStatus.PENDING ? 30 : 40;
             BankAccountEntity inactive = new BankAccountEntity(id, customer.getId(), new BigDecimal("0.00"), status);
             givenAccount(inactive);
@@ -575,6 +576,114 @@ class BankingServiceTest {
         }
         verify(accounts, never()).findOwnerUsernames(anyLong());
         verify(accounts, never()).isOwner(anyLong(), anyLong());
+    }
+
+    @Test
+    void adminCanListAllAccountsAndReadAnyAccountWithoutOwnership() {
+        UserEntity admin = admin();
+        givenAccount(checking);
+        when(accounts.findAllByOrderByIdAsc()).thenReturn(List.of(checking, recipient));
+        when(accounts.findOwnerUsernames(checking.getId())).thenReturn(List.of("alice"));
+        assertEquals(List.of(checking, recipient), service.getMyAccounts(admin));
+        assertSame(checking, service.getAccount(admin, checking.getId()));
+        assertEquals(List.of("alice"), service.getAccountOwnerUsernames(admin, checking.getId()));
+        verify(accounts, never()).isOwner(anyLong(), anyLong());
+        verify(accounts, never()).findOwnedByUserId(admin.getId());
+    }
+
+    @Test
+    void adminCanUseStaffViewsAndReviewApplications() {
+        UserEntity admin = admin();
+        BankAccountEntity pending = new BankAccountEntity(30, customer.getId(), BigDecimal.ZERO, AccountStatus.PENDING);
+        givenAccount(pending);
+        when(accounts.findOwnedByUserId(customer.getId())).thenReturn(List.of(checking));
+        when(accounts.findAllByStatusOrderByIdAsc(AccountStatus.PENDING)).thenReturn(List.of(pending));
+        when(users.findAllByRoleOrderByIdAsc(Role.CUSTOMER)).thenReturn(List.of(customer));
+        assertEquals(List.of(customer), service.getCustomers(admin));
+        assertEquals(List.of(checking), service.getCustomerAccounts(admin, customer.getId()));
+        assertEquals(List.of(pending), service.getPendingApplications(admin));
+        assertEquals(AccountStatus.APPROVED, service.reviewApplication(admin, pending.getId(), true).getStatus());
+    }
+
+    @Test
+    void adminCanDepositWithdrawAndTransferBetweenAccountsTheyDoNotOwn() {
+        givenAccount(checking);
+        givenAccount(recipient);
+        service.deposit(admin(), checking.getId(), new BigDecimal("10"));
+        service.withdraw(admin(), checking.getId(), new BigDecimal("20"));
+        service.transfer(admin(), recipient.getId(), checking.getId(), new BigDecimal("5"));
+        assertEquals(new BigDecimal("95.00"), checking.getBalance());
+        assertEquals(new BigDecimal("15.00"), recipient.getBalance());
+        verify(accounts, never()).isOwner(anyLong(), anyLong());
+    }
+
+    @Test
+    void adminMustStillObeyMoneyAndApprovalRules() {
+        givenAccount(checking);
+        givenAccount(recipient);
+        assertThrows(ValidationException.class, () -> service.deposit(admin(), checking.getId(), BigDecimal.ZERO));
+        assertThrows(ValidationException.class, () -> service.withdraw(admin(), checking.getId(), new BigDecimal("101")));
+        for (AccountStatus status : List.of(AccountStatus.PENDING, AccountStatus.DENIED, AccountStatus.CLOSED)) {
+            BankAccountEntity inactive = new BankAccountEntity(30, customer.getId(), BigDecimal.ZERO, status);
+            givenAccount(inactive);
+            assertThrows(ValidationException.class, () -> service.deposit(admin(), inactive.getId(), BigDecimal.ONE));
+            assertThrows(ValidationException.class, () -> service.withdraw(admin(), inactive.getId(), BigDecimal.ONE));
+            assertThrows(ValidationException.class, () -> service.transfer(admin(), inactive.getId(), recipient.getId(), BigDecimal.ONE));
+            assertThrows(ValidationException.class, () -> service.transfer(admin(), checking.getId(), inactive.getId(), BigDecimal.ONE));
+            if (status != AccountStatus.PENDING) {
+                assertThrows(ValidationException.class, () -> service.reviewApplication(admin(), inactive.getId(), true));
+            }
+        }
+        verifyNoAccountChanges();
+    }
+
+    @Test
+    void closureRequiresAdminBeforeLookingUpTheAccount() {
+        UserEntity unpersistedAdmin = new UserEntity(0, "admin", "hash", "A", "B", "a@example.com", Role.ADMIN);
+        UserEntity noRole = new UserEntity(9, "unknown", "hash", "A", "B", "a@example.com", null);
+        for (UserEntity actor : new UserEntity[]{null, customer, employee, unpersistedAdmin, noRole}) {
+            assertThrows(ForbiddenException.class, () -> service.closeAccount(actor, checking.getId()));
+        }
+        verifyNoInteractions(accounts);
+    }
+
+    @Test
+    void nonzeroBalanceCannotBeClosedOrReachTheStoredProcedure() {
+        givenAccount(checking);
+        assertThrows(ValidationException.class, () -> service.closeAccount(admin(), checking.getId()));
+        verify(accounts, never()).closeAccount(anyLong());
+        verifyNoAccountChanges();
+    }
+
+    @Test
+    void closureCallsTheProcedureAndRefreshesTheResultWithoutDeletingHistory() {
+        BankAccountEntity empty = new BankAccountEntity(30, customer.getId(), BigDecimal.ZERO, AccountStatus.APPROVED);
+        givenAccount(empty);
+        doAnswer(invocation -> { empty.setStatus(AccountStatus.CLOSED); return null; })
+                .when(accounts).closeAccount(empty.getId());
+        assertSame(empty, service.closeAccount(admin(), empty.getId()));
+        assertEquals(AccountStatus.CLOSED, empty.getStatus());
+        var order = inOrder(accounts, entityManager);
+        order.verify(accounts).findLockedById(empty.getId());
+        order.verify(entityManager).refresh(empty, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        order.verify(accounts).closeAccount(empty.getId());
+        order.verify(entityManager).refresh(empty, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        verify(accounts, never()).delete(any(BankAccountEntity.class));
+    }
+
+    @Test
+    void nullUnpersistedAndRolelessCallersCannotUseExpandedAccountOperations() {
+        UserEntity unpersisted = new UserEntity(0, "admin", "hash", "A", "B", "a@example.com", Role.ADMIN);
+        UserEntity noRole = new UserEntity(9, "unknown", "hash", "A", "B", "a@example.com", null);
+        for (UserEntity actor : new UserEntity[]{null, unpersisted, noRole}) {
+            assertThrows(ValidationException.class, () -> service.getMyAccounts(actor));
+            assertThrows(ValidationException.class, () -> service.getPendingApplications(actor));
+        }
+        verifyNoInteractions(accounts);
+    }
+
+    private UserEntity admin() {
+        return new UserEntity(4, "admin", "hash", "Ada", "Admin", "admin@example.com", Role.ADMIN);
     }
 
     private void givenAccount(BankAccountEntity account) {

@@ -3,6 +3,7 @@ package org.example.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.example.exception.ValidationException;
+import org.example.exception.ForbiddenException;
 import org.example.entity.BankAccountEntity;
 import org.example.entity.AccountStatus;
 import org.example.entity.Role;
@@ -19,7 +20,7 @@ import java.util.Locale;
 /**
  * Applies caller permissions and banking rules using Spring Data repositories directly.
  * Write transactions lock and refresh current account state before changing balances or decisions.
- * These inherited CUSTOMER/EMPLOYEE operations do not yet implement admin access to all accounts.
+ * Admins can manage every account; customers remain limited to their owned accounts.
  */
 @Service
 @Transactional(readOnly = true)
@@ -86,16 +87,28 @@ public class BankingService {
     }
 
     public List<BankAccountEntity> getMyAccounts(UserEntity customer) {
-        requireRole(customer, Role.CUSTOMER);
+        requireCustomerOrAdmin(customer);
+
+        if (customer.getRole() == Role.ADMIN) {
+            return accounts.findAllByOrderByIdAsc();
+        }
 
         return accounts.findOwnedByUserId(customer.getId());
     }
 
     public List<String> getAccountOwnerUsernames(UserEntity actor, long accountId) {
 
+        BankAccountEntity account = getAccount(actor, accountId);
+        return accounts.findOwnerUsernames(account.getId());
+    }
+
+    /** Staff may read any account; customers must be linked through the ownership table. */
+    public BankAccountEntity getAccount(UserEntity actor, long accountId) {
+
         if (actor == null || actor.getId() <= 0
-                || (actor.getRole() != Role.CUSTOMER && actor.getRole() != Role.EMPLOYEE)) {
-            throw new ValidationException("A customer or employee login is required.");
+                || (actor.getRole() != Role.CUSTOMER && actor.getRole() != Role.EMPLOYEE
+                && actor.getRole() != Role.ADMIN)) {
+            throw new ValidationException("A customer, employee or admin login is required.");
         }
 
         BankAccountEntity account = findAccount(accountId);
@@ -103,7 +116,7 @@ public class BankingService {
         if (actor.getRole() == Role.CUSTOMER && !accounts.isOwner(account.getId(), actor.getId())) {
             throw new ValidationException("You can only view your own accounts.");
         }
-        return accounts.findOwnerUsernames(accountId);
+        return account;
     }
 
     private BankAccountEntity findAccount(long accountId) {
@@ -117,7 +130,7 @@ public class BankingService {
 
     @Transactional
     public BankAccountEntity deposit(UserEntity customer, long accountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
+        requireCustomerOrAdmin(customer);
 
         BigDecimal money = validateAmount(amount);
         BankAccountEntity account = ownedApprovedAccount(customer, accountId);
@@ -148,7 +161,7 @@ public class BankingService {
         BankAccountEntity account = lockedAccount(accountId);
 
         // Ownership includes joint holders, not only the original applicant.
-        if (!accounts.isOwner(accountId, customer.getId())) {
+        if (customer.getRole() != Role.ADMIN && !accounts.isOwner(accountId, customer.getId())) {
             throw new ValidationException("You can only change your own accounts.");
         }
         requireApproved(account);
@@ -180,7 +193,7 @@ public class BankingService {
 
     @Transactional
     public BankAccountEntity withdraw(UserEntity customer, long accountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
+        requireCustomerOrAdmin(customer);
         BigDecimal money = validateAmount(amount);
         BankAccountEntity account = ownedApprovedAccount(customer, accountId);
 
@@ -198,7 +211,7 @@ public class BankingService {
 
     @Transactional
     public void transfer(UserEntity customer, long fromAccountId, long toAccountId, BigDecimal amount) {
-        requireRole(customer, Role.CUSTOMER);
+        requireCustomerOrAdmin(customer);
         BigDecimal money = validateAmount(amount);
 
         if (fromAccountId == toAccountId) {
@@ -211,7 +224,7 @@ public class BankingService {
         BankAccountEntity source = lower.getId() == fromAccountId ? lower : upper;
         BankAccountEntity destination = lower.getId() == toAccountId ? lower : upper;
         // Only the source must belong to the sender; the destination may belong to another customer.
-        if (!accounts.isOwner(fromAccountId, customer.getId())) {
+        if (customer.getRole() != Role.ADMIN && !accounts.isOwner(fromAccountId, customer.getId())) {
             throw new ValidationException("You can only change your own accounts.");
         }
         requireApproved(source);
@@ -225,12 +238,12 @@ public class BankingService {
     }
 
     public List<UserEntity> getCustomers(UserEntity employee) {
-        requireRole(employee, Role.EMPLOYEE);
+        requireStaff(employee);
         return users.findAllByRoleOrderByIdAsc(Role.CUSTOMER);
     }
 
     public List<BankAccountEntity> getCustomerAccounts(UserEntity employee, long customerId) {
-        requireRole(employee, Role.EMPLOYEE);
+        requireStaff(employee);
 
         UserEntity customer = users.findById(customerId)
                 .orElseThrow(() -> new ValidationException("Customer not found."));
@@ -242,13 +255,13 @@ public class BankingService {
     }
 
     public List<BankAccountEntity> getPendingApplications(UserEntity employee) {
-        requireRole(employee, Role.EMPLOYEE);
+        requireStaff(employee);
         return accounts.findAllByStatusOrderByIdAsc(AccountStatus.PENDING);
     }
 
     @Transactional
     public BankAccountEntity reviewApplication(UserEntity employee, long accountId, boolean approve) {
-        requireRole(employee, Role.EMPLOYEE);
+        requireStaff(employee);
         BankAccountEntity account = lockedAccount(accountId);
 
         if (account.getStatus() != AccountStatus.PENDING) {
@@ -257,5 +270,36 @@ public class BankingService {
 
         account.setStatus(approve ? AccountStatus.APPROVED : AccountStatus.DENIED);
         return account;
+    }
+
+    /**
+     * Retains the row and ownership history. The procedure runs in this same transaction and
+     * checks the locked balance again. Refresh avoids returning the pre-procedure JPA state.
+     */
+    @Transactional
+    public BankAccountEntity closeAccount(UserEntity admin, long accountId) {
+        if (admin == null || admin.getId() <= 0 || admin.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("An admin login is required to close an account.");
+        }
+        BankAccountEntity account = lockedAccount(accountId);
+        if (account.getBalance().signum() != 0) {
+            throw new ValidationException("An account must have a zero balance before closure.");
+        }
+        accounts.closeAccount(accountId);
+        entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+        return account;
+    }
+
+    private void requireCustomerOrAdmin(UserEntity actor) {
+        if (actor == null || actor.getId() <= 0
+                || (actor.getRole() != Role.CUSTOMER && actor.getRole() != Role.ADMIN)) {
+            throw new ValidationException("A customer or admin login is required.");
+        }
+    }
+
+    private void requireStaff(UserEntity actor) {
+        if (actor == null || actor.getId() <= 0 || actor.getRole() == null || !actor.getRole().isStaff()) {
+            throw new ValidationException("An employee or admin login is required.");
+        }
     }
 }

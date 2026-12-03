@@ -9,9 +9,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads literal KEY=value entries for Spring and archived JDBC scripts. Matching quotes are removed;
- * variable expansion and inline comments are unsupported. The Spring loader handles file optionality
- * and precedence over these local values.
+ * Called by DotEnvEnvironmentPostProcessor.postProcessEnvironment(...) through DotEnv.load(file)
+ * when .env exists in the working directory. This happens during Main.main() ->
+ * SpringApplication.run(...), before application beans are created. This parser is a utility;
+ * Spring Boot invokes the post-processor, which calls it directly.
+ *
+ * Reads literal KEY=value entries and returns them to the post-processor for Spring's Environment.
+ * Matching quotes are removed; variable expansion and inline comments are unsupported. The
+ * post-processor handles file optionality and precedence over these local values.
  */
 final class DotEnv {
     /** Reads literal KEY=value settings from the required file. */
@@ -77,36 +82,8 @@ final class DotEnv {
             throw new IllegalStateException("Cannot read .env in the working directory.", e);
         }
 
-        // Return all parsed settings to the Spring loader or archived JDBC caller.
+        // Return all parsed settings to the Spring loader.
         return settings;
-    }
-
-    /**
-     * Retrieves a setting and rejects missing or whitespace-only values.
-     * Validation uses trim(), but the original value is returned so quoted password spaces are preserved.
-     *
-     * @param settings settings read from .env
-     * @param key required setting name
-     * @return the original nonblank value
-     * @throws IllegalStateException if the value is absent or blank
-     */
-    static String required(Map<String, String> settings, String key) {
-        // get() looks up the value by its key and returns null if the key is absent.
-        String value = settings.get(key);
-        String errorMessage = "Set " + key + " in .env before starting.";
-
-        // Check for null before calling String methods on the value.
-        if (value == null) {
-            throw new IllegalStateException(errorMessage);
-        }
-
-        // A value containing only whitespace is not a usable required setting.
-        if (value.trim().isEmpty()) {
-            throw new IllegalStateException(errorMessage);
-        }
-
-        // Return the original text rather than the trimmed version to preserve meaningful password spaces.
-        return value;
     }
 
 }

@@ -2,7 +2,6 @@
 -- These are fictional application logins, not PostgreSQL or master credentials.
 -- Both use the demo password SampleBank2026!, stored below only as salted PBKDF2 hashes.
 -- Re-running preserves existing sample logins, accounts, passwords, and balances.
--- No present.* logins are created here: reset-presentation.sql prepares the demo logins.
 BEGIN;
 SET LOCAL lock_timeout = '10s';
 LOCK TABLE bank_users, bank_accounts, bank_account_owners IN SHARE ROW EXCLUSIVE MODE;

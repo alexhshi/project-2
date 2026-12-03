@@ -4,7 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * A role is intentionally absent: public registration always assigns CUSTOMER.
+ * A role is intentionally absent: public registration assigns CUSTOMER, while the protected
+ * admin-only employee-registration route assigns EMPLOYEE. Request data cannot grant ADMIN.
  * The original password is used for hashing and must not appear in responses or logs.
  */
 public class CreateUserRequest {

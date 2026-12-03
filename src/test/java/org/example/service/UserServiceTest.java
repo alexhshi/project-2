@@ -45,6 +45,28 @@ class UserServiceTest {
     }
 
     @Test
+    void adminEmployeeRegistrationUsesAuthValidationAndReturnsAnEmployeeDto() {
+        UserEntity admin = user(10, Role.ADMIN);
+        CreateUserRequest request = new CreateUserRequest("alice", "good-password1", "Alice", "Baker", "a@example.com");
+        when(auth.registerEmployee(admin, "alice", "good-password1", "Alice", "Baker", "a@example.com"))
+                .thenReturn(user(2, Role.EMPLOYEE));
+
+        assertEquals(new UserResponse(2, "alice", "Alice", "Baker", "a@example.com", Role.EMPLOYEE),
+                service.registerEmployee(admin, request));
+        verifyNoInteractions(users);
+    }
+
+    @Test
+    void employeeProvisioningRejectsEveryActorExceptAPersistedAdmin() {
+        CreateUserRequest request = new CreateUserRequest("alice", "good-password1", "Alice", "Baker", "a@example.com");
+        for (UserEntity actor : new UserEntity[]{null, user(0, Role.ADMIN), user(10, Role.CUSTOMER),
+                user(10, Role.EMPLOYEE), user(10, null)}) {
+            assertThrows(ForbiddenException.class, () -> service.registerEmployee(actor, request));
+        }
+        verifyNoInteractions(auth, users);
+    }
+
+    @Test
     void employeesAndAdminsCanReadCustomerPersonalInformation() {
         when(users.findAllByRoleOrderByIdAsc(Role.CUSTOMER)).thenReturn(List.of(user(1, Role.CUSTOMER)));
         when(users.findById(1L)).thenReturn(Optional.of(user(1, Role.CUSTOMER)));

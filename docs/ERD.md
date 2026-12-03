@@ -9,14 +9,14 @@ The Java classes in `org.example.entity` represent the database records:
 
 | Java type | Database mapping |
 |---|---|
-| [`UserEntity`](../src/main/java/org/example/entity/UserEntity.java) | A row in `bank_users`, for a customer or employee |
+| [`UserEntity`](../src/main/java/org/example/entity/UserEntity.java) | A row in `bank_users`, for a customer, employee, or admin |
 | [`BankAccountEntity`](../src/main/java/org/example/entity/BankAccountEntity.java) | A row in `bank_accounts`, including its applicant, balance, and status |
 | `Role` | Enum matching the values in `bank_users.role` |
 | `AccountStatus` | Enum matching the values in `bank_accounts.status` |
 
-`bank_account_owners` is the relationship table managed by the JDBC repositories;
-it does not have a separate Java entity class. The entity objects are plain Java
-objects populated by JDBC.
+`bank_account_owners` is the join table for the JPA owners collection on
+`BankAccountEntity`; it does not have a separate Java entity class. Spring Data JPA
+repositories persist the entities and their ownership links.
 
 ```mermaid
 erDiagram
@@ -31,14 +31,14 @@ erDiagram
         VARCHAR first_name "100 characters"
         VARCHAR last_name "100 characters"
         VARCHAR email "254 characters"
-        VARCHAR role "20 characters; CUSTOMER or EMPLOYEE"
+        VARCHAR role "20 characters; CUSTOMER, EMPLOYEE, or ADMIN"
     }
 
     bank_accounts {
         BIGSERIAL id PK
         BIGINT user_id FK "Original applicant; references bank_users.id"
         NUMERIC balance "Precision 19, scale 2; default 0.00"
-        VARCHAR status "20 characters; PENDING, APPROVED, or DENIED"
+        VARCHAR status "20 characters; PENDING, APPROVED, DENIED, or CLOSED"
     }
 
     bank_account_owners {
@@ -80,7 +80,7 @@ rows for that account ID to understand its ownership type:
 | 1 | Single account: one customer owns it |
 | 2 or more | Joint account: multiple customers own the same account |
 
-The console's joint-application flow creates exactly two owners: the applicant
+The banking service's joint-application flow creates exactly two owners: the applicant
 and the other registered customer. The schema can hold additional distinct owners.
 An account with no ownership links would be incomplete application data; the
 creation transactions insert the account and its ownership links together.
@@ -106,30 +106,34 @@ stored columns or a separate Java account class. Ownership links are the source
 of truth, so a separate `is_joint` flag would duplicate that information.
 
 Ownership type and application status are separate concepts. `AccountStatus`
-contains `PENDING`, `APPROVED`, and `DENIED`; a joint account can have any of those
+contains `PENDING`, `APPROVED`, `DENIED`, and `CLOSED`; a joint account can have any of those
 statuses. The account's `user_id` still identifies only its original applicant.
 
-Customers and employees share `bank_users`; `role` distinguishes them. The service layer
+Customers, employees, and admins share `bank_users`; `role` distinguishes them. The service layer
 allows customers to apply for accounts. The foreign key itself references any existing user.
 
-The master employee configured in `.env` is also a `bank_users` row with role
-`EMPLOYEE`; it does not introduce another role, entity, or table. Startup creates
-that initial employee when needed, and its application password is stored as a hash.
+The master admin configured in `.env` is also a `bank_users` row with role
+`ADMIN`; it does not require a separate entity or table. Opt-in startup bootstrap creates
+that initial admin when needed, and its application password is stored as a hash.
 
 Account applications are stored as `bank_accounts` rows with a `PENDING` status, which is
-the default. An employee can approve or deny an application through the application.
+the default. An employee or admin can approve or deny a pending application.
 
 A joint application names another registered customer. Once approved, either owner can
 deposit, withdraw, or transfer from the shared account. An unrelated customer cannot change it.
 
-The PostgreSQL procedure `bank_add_joint_owner` in
-[procedures.sql](../src/main/resources/db/procedures.sql) adds the second owner to a pending
-account. The JDBC repository calls it during joint-account creation, in the same transaction
-as creating the account and its primary owner.
+`BankingService.applyForJointAccount()` adds both owners to the JPA entity before
+saving it through `BankAccountRepository`. The account and its ownership links are
+created in the same Spring-managed transaction; no stored procedure is called.
+
+Admins can manage all accounts without owning them. Closure requires zero balance and
+retains the account and ownership rows with `CLOSED` status. `BankingService.closeAccount()`
+invokes the PostgreSQL `close_bank_account` procedure in the same transaction, then refreshes
+the managed entity. Closed accounts remain readable but cannot transact or be reopened.
 
 The schema also enforces these rules:
 
 - Usernames are lowercase, trimmed, nonempty, and unique.
 - Balances cannot be negative.
-- Pending and denied accounts must have a zero balance.
+- Pending, denied, and closed accounts must have a zero balance.
 - Roles and account statuses must match the values shown in the diagram.

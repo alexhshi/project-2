@@ -1,8 +1,9 @@
 package org.example.entity;
 
-/** Defines whether an account application is pending, approved for use, or denied. */
+/** Closed accounts remain available for historical reads but cannot transact or be reopened. */
 public enum AccountStatus {
     PENDING,
     APPROVED,
-    DENIED
+    DENIED,
+    CLOSED
 }
