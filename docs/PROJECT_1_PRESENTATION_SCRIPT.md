@@ -13,7 +13,7 @@ This script covers David's implemented user endpoints. Alexander's section is in
 ## Before the presentation
 
 1. Use the branch you plan to demonstrate and verify the four user endpoints listed below.
-2. Verify the Project 1 RDS schema and any migrations required by that final branch. See [database setup](USER_API.md#database-and-private-configuration).
+2. Verify the Project 1 RDS schema and any migrations required by that final branch. See [database setup](API.md#database-and-private-configuration).
 3. Run the tests and build from the project root:
 
    ```powershell

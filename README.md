@@ -6,8 +6,7 @@ This repository starts from [Project 0](https://github.com/d4hy/project_0), pres
 
 - See [the two-person work plan](docs/TEAM_WORK_PLAN.md) for ownership, integration steps, and acceptance checks.
 - Follow the training repository's `examples/week_2/springdemo` patterns for REST controllers, services, JPA repositories/entities, and request/response DTOs. The work plan separates inherited features from migration work and new requirements.
-- See [user API setup and review instructions](docs/USER_API.md) for database setup, endpoint examples, test coverage, and the Postman collection.
-- See [account API instructions](docs/ACCOUNT_API.md) for account applications, employee decisions, balances, transactions, and current permission limits.
+- See the [API guide](docs/API.md) for shared setup, separate Users and Bank Accounts sections, permissions, Postman collections, and verification results.
 - Use the [Project 1 presentation script](docs/PROJECT_1_PRESENTATION_SCRIPT.md) for the 10-minute Postman demonstration, with David presenting first.
 - The Maven artifact is named `project_1`; the packaged application is `target/project_1-1.0-SNAPSHOT.jar`.
 - Local credentials and build output are excluded. The Spring application reads `.env`, including quoted values; process environment settings take precedence. Reuse the RDS credentials with a separate `project_1` schema to preserve Project 0 data. Schema changes are manual; startup validates the schema.
