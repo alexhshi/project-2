@@ -1,14 +1,10 @@
 {
   "info": {
     "name": "Project 1 - Accounts and Admin",
-    "description": "Run in order in a test schema. Creates fictional customers, an employee, personal/joint accounts, and a closed account. Set adminUsername/adminPassword privately in a Postman environment; no real credentials are saved. Install the closure migration and stored procedure first. The collection preserves its test records for inspection. Select the Project 1 Demo environment (demoMode=true) for fixed demo usernames; run reset-demo.sql before repeating. Without demo mode, registrations generate fresh usernames as before.",
+    "description": "Presentation collection with fixed fictional demo identities. Run reset-demo.sql before repeating. Set adminUsername/adminPassword privately. Database-generated IDs are saved automatically. Request order: three setup requests, live presentation sequence, then additional Q&A checks. During the timed demo, follow only the live sequence.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://127.0.0.1:8080"
-    },
     {
       "key": "adminUsername",
       "value": ""
@@ -16,30 +12,6 @@
     {
       "key": "adminPassword",
       "value": ""
-    },
-    {
-      "key": "aliceUsername",
-      "value": ""
-    },
-    {
-      "key": "alicePassword",
-      "value": "PostmanBank123!"
-    },
-    {
-      "key": "bobUsername",
-      "value": ""
-    },
-    {
-      "key": "bobPassword",
-      "value": "PostmanBank123!"
-    },
-    {
-      "key": "staffUsername",
-      "value": ""
-    },
-    {
-      "key": "staffPassword",
-      "value": "PostmanBank123!"
     },
     {
       "key": "aliceId",
@@ -68,10 +40,6 @@
     {
       "key": "deniedId",
       "value": ""
-    },
-    {
-      "key": "demoMode",
-      "value": "false"
     }
   ],
   "item": [
@@ -85,13 +53,13 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "noauth"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{aliceUsername}}\",\n  \"password\": \"{{alicePassword}}\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Postman\",\n  \"email\": \"alice.postman@example.com\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.alice\",\n  \"password\": \"PostmanBank123!\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Postman\",\n  \"email\": \"alice.postman@example.com\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -105,9 +73,6 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
-              "const suffix = Date.now() + \"_\" + Math.floor(Math.random() * 100000);",
-              "for (const actor of [\"alice\", \"bob\", \"staff\"]) pm.collectionVariables.set(actor + \"Username\", demo ? \"demo.p1.\" + actor : \"bank.\" + actor + \"_\" + suffix);",
               "for (const key of [\"aliceId\", \"bobId\", \"staffId\", \"sourceId\", \"jointId\", \"destinationId\", \"deniedId\"]) pm.collectionVariables.unset(key);"
             ]
           }
@@ -134,13 +99,13 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "noauth"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{bobUsername}}\",\n  \"password\": \"{{bobPassword}}\",\n  \"firstName\": \"Bob\",\n  \"lastName\": \"Postman\",\n  \"email\": \"bob.postman@example.com\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.bob\",\n  \"password\": \"PostmanBank123!\",\n  \"firstName\": \"Bob\",\n  \"lastName\": \"Postman\",\n  \"email\": \"bob.postman@example.com\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -171,7 +136,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/employees",
+        "url": "http://localhost:8080/api/v1/employees",
         "auth": {
           "type": "basic",
           "basic": [
@@ -189,7 +154,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{staffUsername}}\",\n  \"password\": \"{{staffPassword}}\",\n  \"firstName\": \"Staff\",\n  \"lastName\": \"Postman\",\n  \"email\": \"staff.postman@example.com\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.staff\",\n  \"password\": \"PostmanBank123!\",\n  \"firstName\": \"Staff\",\n  \"lastName\": \"Postman\",\n  \"email\": \"staff.postman@example.com\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -215,18 +180,18 @@
       "request": {
         "method": "POST",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
+        "url": "http://localhost:8080/api/v1/accounts",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{aliceUsername}}",
+              "value": "demo.p1.alice",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{alicePassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -253,18 +218,18 @@
       "request": {
         "method": "POST",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/jointapply?jointOwnerUsername={{bobUsername}}",
+        "url": "http://localhost:8080/api/v1/accounts/jointapply?jointOwnerUsername=demo.p1.bob",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{aliceUsername}}",
+              "value": "demo.p1.alice",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{alicePassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -291,18 +256,18 @@
       "request": {
         "method": "POST",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
+        "url": "http://localhost:8080/api/v1/accounts",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{bobUsername}}",
+              "value": "demo.p1.bob",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{bobPassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -325,56 +290,22 @@
       ]
     },
     {
-      "name": "Customer cannot review applications",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/applications",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{aliceUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{alicePassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
       "name": "Employee lists pending applications",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/applications",
+        "url": "http://localhost:8080/api/v1/applications",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{staffUsername}}",
+              "value": "demo.p1.staff",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{staffPassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -394,164 +325,22 @@
       ]
     },
     {
-      "name": "Admin lists all accounts",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Includes accounts from both customers\", () => pm.expect(pm.response.json().map(a => a.id)).to.include.members([Number(pm.collectionVariables.get(\"sourceId\")), Number(pm.collectionVariables.get(\"destinationId\"))]));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin reads joint-account details",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{jointId}}/details",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
-              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING\"));",
-              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(0));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin reads joint owners",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{jointId}}",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Both joint owners returned\", () => pm.expect(pm.response.json()).to.have.members([pm.collectionVariables.get(\"aliceUsername\"), pm.collectionVariables.get(\"bobUsername\")]));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Bob sees joint and personal accounts",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{bobUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{bobPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Owned accounts only\", () => { const ids = pm.response.json().map(a => a.id); pm.expect(ids).to.include.members([Number(pm.collectionVariables.get(\"jointId\")), Number(pm.collectionVariables.get(\"destinationId\"))]); pm.expect(ids).not.to.include(Number(pm.collectionVariables.get(\"sourceId\"))); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
       "name": "Employee approves joint application",
       "request": {
         "method": "PUT",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/applications/{{jointId}}?approve=true",
+        "url": "http://localhost:8080/api/v1/applications/{{jointId}}?approve=true",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{staffUsername}}",
+              "value": "demo.p1.staff",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{staffPassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -577,7 +366,7 @@
       "request": {
         "method": "PUT",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/applications/{{sourceId}}?approve=true",
+        "url": "http://localhost:8080/api/v1/applications/{{sourceId}}?approve=true",
         "auth": {
           "type": "basic",
           "basic": [
@@ -614,7 +403,7 @@
       "request": {
         "method": "PUT",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/applications/{{destinationId}}?approve=true",
+        "url": "http://localhost:8080/api/v1/applications/{{destinationId}}?approve=true",
         "auth": {
           "type": "basic",
           "basic": [
@@ -651,18 +440,18 @@
       "request": {
         "method": "POST",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
+        "url": "http://localhost:8080/api/v1/accounts",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{aliceUsername}}",
+              "value": "demo.p1.alice",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{alicePassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -686,7 +475,7 @@
       "request": {
         "method": "PUT",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/applications/{{deniedId}}?approve=false",
+        "url": "http://localhost:8080/api/v1/applications/{{deniedId}}?approve=false",
         "auth": {
           "type": "basic",
           "basic": [
@@ -719,11 +508,85 @@
       ]
     },
     {
-      "name": "Admin cannot deposit into denied account",
+      "name": "Bob deposits into joint account",
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{deniedId}}/deposit?amount=10",
+        "url": "http://localhost:8080/api/v1/accounts/{{jointId}}/deposit?amount=15",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.bob",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
+              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));",
+              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(15));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alice withdraws from shared balance",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{jointId}}/withdraw?amount=5",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.alice",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
+              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));",
+              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin lists all accounts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts",
         "auth": {
           "type": "basic",
           "basic": [
@@ -746,7 +609,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Includes accounts from both customers\", () => pm.expect(pm.response.json().map(a => a.id)).to.include.members([Number(pm.collectionVariables.get(\"sourceId\")), Number(pm.collectionVariables.get(\"destinationId\"))]));"
             ]
           }
         }
@@ -757,7 +621,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=100",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=100",
         "auth": {
           "type": "basic",
           "basic": [
@@ -794,7 +658,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=10",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=10",
         "auth": {
           "type": "basic",
           "basic": [
@@ -831,7 +695,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25",
         "auth": {
           "type": "basic",
           "basic": [
@@ -862,22 +726,22 @@
       ]
     },
     {
-      "name": "Bob deposits into joint account",
+      "name": "Admin reads Bob accounts and final balances",
       "request": {
-        "method": "PATCH",
+        "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{jointId}}/deposit?amount=15",
+        "url": "http://localhost:8080/api/v1/customers/{{bobId}}/accounts",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{bobUsername}}",
+              "value": "{{adminUsername}}",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{bobPassword}}",
+              "value": "{{adminPassword}}",
               "type": "string"
             }
           ]
@@ -890,46 +754,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
-              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));",
-              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(15));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Alice withdraws from shared balance",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{jointId}}/withdraw?amount=5",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{aliceUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{alicePassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
-              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));",
-              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(10));"
+              "pm.test(\"Failed transactions preserved both balances\", () => { const accounts = pm.response.json(); pm.expect(accounts.find(a => a.id === Number(pm.collectionVariables.get(\"destinationId\"))).balance).to.eql(25); pm.expect(accounts.find(a => a.id === Number(pm.collectionVariables.get(\"jointId\"))).balance).to.eql(10); });"
             ]
           }
         }
@@ -940,18 +765,18 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=1",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{bobUsername}}",
+              "value": "demo.p1.bob",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{bobPassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -963,109 +788,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Customer cannot close",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/close",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{aliceUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{alicePassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Employee cannot close",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/close",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{staffUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{staffPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin cannot close a nonzero balance",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/close",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"You can only change your own accounts.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -1076,7 +801,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=-1",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=-1",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1099,7 +824,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Amount must be greater than zero.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -1110,7 +837,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=66",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=66",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1133,18 +860,20 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Insufficient funds.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
       ]
     },
     {
-      "name": "Transfer cannot reach denied account",
+      "name": "Admin cannot close a nonzero balance",
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{deniedId}}&amount=1",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/close",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1167,7 +896,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An account must have a zero balance before closure.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -1178,7 +909,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=65",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=65",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1215,44 +946,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/close",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
-              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"CLOSED\"));",
-              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(0));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Repeated closure remains closed",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/close",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/close",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1289,7 +983,7 @@
       "request": {
         "method": "PATCH",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=1",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1312,143 +1006,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Closed account rejects admin withdrawal",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=1",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Closed source rejects transfer",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=1",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Closed destination rejects transfer",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{destinationId}}/transfer?toAccountId={{sourceId}}&amount=1",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Employee cannot reopen closed account",
-      "request": {
-        "method": "PUT",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/applications/{{sourceId}}?approve=true",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{staffUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{staffPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -1459,18 +1019,18 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{sourceId}}/details",
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/details",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{aliceUsername}}",
+              "value": "demo.p1.alice",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{alicePassword}}",
+              "value": "PostmanBank123!",
               "type": "string"
             }
           ]
@@ -1492,11 +1052,47 @@
       ]
     },
     {
-      "name": "Admin reads Bob accounts and final balances",
+      "name": "Customer cannot review applications",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers/{{bobId}}/accounts",
+        "url": "http://localhost:8080/api/v1/applications",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.alice",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An employee or admin login is required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin reads joint-account details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{jointId}}/details",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1520,41 +1116,20 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"Failed transactions preserved both balances\", () => { const accounts = pm.response.json(); pm.expect(accounts.find(a => a.id === Number(pm.collectionVariables.get(\"destinationId\"))).balance).to.eql(25); pm.expect(accounts.find(a => a.id === Number(pm.collectionVariables.get(\"jointId\"))).balance).to.eql(10); });"
+              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
+              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));",
+              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(10));"
             ]
           }
         }
       ]
     },
     {
-      "name": "Missing credentials return Basic challenge",
+      "name": "Admin reads joint owners",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts",
-        "auth": {
-          "type": "noauth"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
-              "pm.test(\"Basic challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Malformed amount rejected",
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/accounts/{{destinationId}}/deposit?amount=not-money",
+        "url": "http://localhost:8080/api/v1/accounts/{{jointId}}",
         "auth": {
           "type": "basic",
           "basic": [
@@ -1577,7 +1152,429 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Both joint owners returned\", () => pm.expect(pm.response.json()).to.have.members([\"demo.p1.alice\", \"demo.p1.bob\"]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bob sees joint and personal accounts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.bob",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Owned accounts only\", () => { const ids = pm.response.json().map(a => a.id); pm.expect(ids).to.include.members([Number(pm.collectionVariables.get(\"jointId\")), Number(pm.collectionVariables.get(\"destinationId\"))]); pm.expect(ids).not.to.include(Number(pm.collectionVariables.get(\"sourceId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin cannot deposit into denied account",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{deniedId}}/deposit?amount=10",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer cannot close",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/close",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.alice",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An admin login is required to close an account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee cannot close",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/close",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.staff",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An admin login is required to close an account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transfer cannot reach denied account",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{deniedId}}&amount=1",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeated closure remains closed",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/close",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Flat account DTO\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"userId\", \"balance\", \"status\"));",
+              "pm.test(\"Account status\", () => pm.expect(pm.response.json().status).to.eql(\"CLOSED\"));",
+              "pm.test(\"Account balance\", () => pm.expect(pm.response.json().balance).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Closed account rejects admin withdrawal",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=1",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Closed source rejects transfer",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=1",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Closed destination rejects transfer",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{destinationId}}/transfer?toAccountId={{sourceId}}&amount=1",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Transactions require an approved account.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee cannot reopen closed account",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/applications/{{sourceId}}?approve=true",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.staff",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanBank123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Only pending applications can be reviewed.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing credentials return Basic challenge",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Basic challenge\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Valid banking user credentials are required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Malformed amount rejected",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/accounts/{{destinationId}}/deposit?amount=not-money",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Account/customer IDs and required query parameters must be valid.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }

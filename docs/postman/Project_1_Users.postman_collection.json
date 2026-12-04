@@ -1,33 +1,13 @@
 {
   "info": {
     "name": "Project 1 - User API",
-    "description": "David's user-side REST checks. Set adminUsername/adminPassword only in a private Postman environment. Run in order against the Project 1 test schema: the collection creates distinct fictional customers and employees. The employee password is demo data; do not export real credentials. Select the Project 1 Demo environment (demoMode=true) for fixed demo usernames; run reset-demo.sql before repeating. Without demo mode, registrations generate fresh usernames as before.",
+    "description": "Presentation collection with fixed fictional demo identities. Run reset-demo.sql before repeating. Set adminUsername/adminPassword privately. Database-generated IDs are saved automatically. Request order: live presentation sequence, then additional Q&A checks. During the timed demo, follow only the live sequence.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
-      "key": "baseUrl",
-      "value": "http://127.0.0.1:8080"
-    },
-    {
-      "key": "customerUsername",
-      "value": ""
-    },
-    {
-      "key": "customerPassword",
-      "value": "PostmanTest123!"
-    },
-    {
       "key": "customerId",
       "value": ""
-    },
-    {
-      "key": "employeeUsername",
-      "value": ""
-    },
-    {
-      "key": "employeePassword",
-      "value": "PostmanStaff123!"
     },
     {
       "key": "adminUsername",
@@ -36,10 +16,6 @@
     {
       "key": "adminPassword",
       "value": ""
-    },
-    {
-      "key": "demoMode",
-      "value": "false"
     }
   ],
   "item": [
@@ -53,10 +29,10 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{customerUsername}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.customer\",\n  \"password\": \"PostmanTest123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -73,8 +49,6 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
-              "pm.collectionVariables.set(\"customerUsername\", demo ? \"demo.p1.customer\" : \"postman.\" + Date.now());",
               "pm.collectionVariables.unset(\"customerId\");"
             ]
           }
@@ -103,10 +77,10 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{customerUsername}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.customer\",\n  \"password\": \"PostmanTest123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Customer\",\n  \"email\": \"postman@example.com\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -123,7 +97,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"That username is already registered.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -139,10 +115,10 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/employees",
+        "url": "http://localhost:8080/api/v1/employees",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.employee\",\n  \"password\": \"PostmanStaff123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -166,16 +142,6 @@
         }
       },
       "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
-              "pm.collectionVariables.set(\"employeeUsername\", demo ? \"demo.p1.employee\" : \"postman.staff.\" + Date.now());"
-            ]
-          }
-        },
         {
           "listen": "test",
           "script": {
@@ -184,54 +150,6 @@
               "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
               "pm.test(\"Assigned EMPLOYEE despite role injection\", function () { pm.expect(pm.response.json().role).to.eql(\"EMPLOYEE\"); });",
               "pm.test(\"Credentials excluded\", function () { pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"username\", \"firstName\", \"lastName\", \"email\", \"role\"); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Duplicate employee username",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/v1/employees",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{adminUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{adminPassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });"
             ]
           }
         }
@@ -247,10 +165,10 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/v1/employees",
+        "url": "http://localhost:8080/api/v1/employees",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
+          "raw": "{\n  \"username\": \"demo.p1.employee\",\n  \"password\": \"PostmanStaff123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -262,12 +180,12 @@
           "basic": [
             {
               "key": "username",
-              "value": "{{customerUsername}}",
+              "value": "demo.p1.customer",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{customerPassword}}",
+              "value": "PostmanTest123!",
               "type": "string"
             }
           ]
@@ -279,91 +197,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Employee cannot register employees",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/v1/employees",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{employeeUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{employeePassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Employee registration requires credentials",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/v1/employees",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"{{employeeUsername}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "auth": {
-          "type": "noauth"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An admin login is required to create an employee.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -374,18 +210,18 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{employeeUsername}}",
+              "value": "demo.p1.employee",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{employeePassword}}",
+              "value": "PostmanStaff123!",
               "type": "string"
             }
           ]
@@ -406,22 +242,47 @@
       ]
     },
     {
+      "name": "Missing credentials",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/customers",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Basic challenge returned\", function () { pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Valid banking user credentials are required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Employee gets customer personal information",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "url": "http://localhost:8080/api/v1/customers/{{customerId}}",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{employeeUsername}}",
+              "value": "demo.p1.employee",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{employeePassword}}",
+              "value": "PostmanStaff123!",
               "type": "string"
             }
           ]
@@ -442,11 +303,223 @@
       ]
     },
     {
+      "name": "Missing customer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8080/api/v1/customers/9223372036854775807",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.employee",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanStaff123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Customer not found.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8080/api/v1/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ab\",\n  \"password\": \"short\",\n  \"firstName\": \"\",\n  \"lastName\": \"\",\n  \"email\": \"invalid\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"First name is required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate employee username",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8080/api/v1/employees",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"demo.p1.employee\",\n  \"password\": \"PostmanStaff123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUsername}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPassword}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"That username is already registered.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee cannot register employees",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8080/api/v1/employees",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"demo.p1.employee\",\n  \"password\": \"PostmanStaff123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "demo.p1.employee",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "PostmanStaff123!",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An admin login is required to create an employee.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee registration requires credentials",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8080/api/v1/employees",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"demo.p1.employee\",\n  \"password\": \"PostmanStaff123!\",\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Employee\",\n  \"email\": \"postman.staff@example.com\",\n  \"role\": \"ADMIN\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Valid banking user credentials are required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin lists customers",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "basic",
           "basic": [
@@ -481,7 +554,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "url": "http://localhost:8080/api/v1/customers/{{customerId}}",
         "auth": {
           "type": "basic",
           "basic": [
@@ -516,18 +589,18 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{customerUsername}}",
+              "value": "demo.p1.customer",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{customerPassword}}",
+              "value": "PostmanTest123!",
               "type": "string"
             }
           ]
@@ -539,7 +612,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An employee or admin login is required to view customer information.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -550,18 +625,18 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+        "url": "http://localhost:8080/api/v1/customers/{{customerId}}",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{customerUsername}}",
+              "value": "demo.p1.customer",
               "type": "string"
             },
             {
               "key": "password",
-              "value": "{{customerPassword}}",
+              "value": "PostmanTest123!",
               "type": "string"
             }
           ]
@@ -573,30 +648,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Missing credentials",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/customers",
-        "auth": {
-          "type": "noauth"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
-              "pm.test(\"Basic challenge returned\", function () { pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"); });"
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"An employee or admin login is required to view customer information.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }
@@ -607,13 +661,13 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/customers",
+        "url": "http://localhost:8080/api/v1/customers",
         "auth": {
           "type": "basic",
           "basic": [
             {
               "key": "username",
-              "value": "{{employeeUsername}}",
+              "value": "demo.p1.employee",
               "type": "string"
             },
             {
@@ -630,77 +684,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Missing customer",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/api/v1/customers/9223372036854775807",
-        "auth": {
-          "type": "basic",
-          "basic": [
-            {
-              "key": "username",
-              "value": "{{employeeUsername}}",
-              "type": "string"
-            },
-            {
-              "key": "password",
-              "value": "{{employeePassword}}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Invalid registration",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/v1/customers",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"ab\",\n  \"password\": \"short\",\n  \"firstName\": \"\",\n  \"lastName\": \"\",\n  \"email\": \"invalid\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "auth": {
-          "type": "noauth"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Exact error detail\", () => pm.expect(pm.response.json().detail).to.eql(\"Valid banking user credentials are required.\"));",
+              "pm.test(\"Error body status matches HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
             ]
           }
         }

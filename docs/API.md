@@ -212,27 +212,21 @@ and serialization of a racing deposit behind the closure lock.
 
 ### Postman collections and RDS results
 
-For repeatable presentation practice, import [Project_1_Demo.postman_environment.json](postman/Project_1_Demo.postman_environment.json)
-and select **Project 1 Demo**. Set its private local `adminPassword` from `.env`.
-This environment enables `demoMode=true`, which uses the five fixed `demo.p1.*` usernames listed
-in the [presentation script](PROJECT_1_PRESENTATION_SCRIPT.md#fixed-practice-values).
-Before repeating a demo, execute the complete [reset-demo.sql](postman/reset-demo.sql) in DBeaver
-against the Project 1 database. It deletes only those demo users and their accounts in `project_1`,
-preserves the admin and unrelated records, and refuses unexpected identities or accounts shared
-with non-demo users. IDs remain generated automatically. Reimport the updated collections to use
-this mode; without it, they continue generating fresh usernames. The fixed demo collections passed
-two local PostgreSQL runs of 59 requests and 132 assertions each, with the reset between runs.
-Reset checks also verified repeat execution, unrelated-record preservation, and both refusal guards. The reset now uses one atomic block without temporary tables and clears an unfinished transaction first; use a dedicated reset editor after finishing other SQL work. Check DBeaver's Output panel for `Demo reset complete` and the removed counts. Recovery from an aborted session was verified with automatic and manual commit modes.
+The presentation collections contain literal demo usernames, fictional passwords, and `http://localhost:8080` URLs matching the [presentation script](PROJECT_1_PRESENTATION_SCRIPT.md). Reimport them after updating. There is no demoMode switch. Only private admin credentials and generated database IDs remain variables. You can import [Project_1_Demo.postman_environment.json](postman/Project_1_Demo.postman_environment.json) or create an environment manually with `adminUsername` and private `adminPassword`.
 
-Import both collections and set `baseUrl` to the running application. Supply private `adminUsername` and `adminPassword` environment values. Keep real credentials out of Git and exported collections. Run each collection in order against the intended test schema.
+Before repeating, execute [reset-demo.sql](postman/reset-demo.sql) in DBeaver against the Project 1 database. It deletes only the five fixed demo users and their accounts, preserves unrelated records and the master admin, and refuses unexpected identities or shared non-demo ownership. It clears unfinished transactions first; finish other SQL work on that connection before running it. Check Output for `Demo reset complete` and the removed counts.
+
+Import both collections; their saved URLs target the application at `http://localhost:8080`. Supply private `adminUsername` and `adminPassword` environment values. Keep real credentials out of Git and exported collections. Run each collection in order against the intended test schema.
 
 | Section | Collection | Requests | Assertions |
 | --- | --- | --- | --- |
-| Users | [Project_1_Users.postman_collection.json](postman/Project_1_Users.postman_collection.json) | 17 | 28 |
-| Bank Accounts | [Project_1_Accounts_Admin.postman_collection.json](postman/Project_1_Accounts_Admin.postman_collection.json) | 42 | 104 |
-| **Total** | | **59** | **132** |
+| Users | [Project_1_Users.postman_collection.json](postman/Project_1_Users.postman_collection.json) | 17 | 50 |
+| Bank Accounts | [Project_1_Accounts_Admin.postman_collection.json](postman/Project_1_Accounts_Admin.postman_collection.json) | 42 | 136 |
+| **Total** | | **59** | **186** |
 
-The user collection generates fresh customer and employee usernames and saves `customerId`. It covers registration, duplicate usernames, staff/admin reads, denied access, missing or incorrect credentials, missing customers, and validation. Its protected employee-registration request creates the employee used for subsequent staff reads.
+The latest literal-value collections passed against isolated local PostgreSQL: **59 requests and 186 assertions**, including exact error details and matching HTTP/body error status codes. Earlier 132-assertion results below describe the previous collection version.
+
+The user collection uses fixed demo customer and employee usernames and saves the generated `customerId`. It covers registration, duplicate usernames, staff/admin reads, denied access, missing or incorrect credentials, missing customers, and validation. Its protected employee-registration request creates the employee used for subsequent staff reads.
 
 The account collection creates fictional customers, an employee, personal/joint accounts, and a closed account. It covers approvals and denials, joint-owner access, admin transactions, invalid amounts, overdrafts, role/ownership restrictions, account closure, and retained history.
 
