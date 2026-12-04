@@ -89,20 +89,27 @@ public class UserController {
                 .body(users.registerEmployee(authentication.authenticate(authorization), request));
     }
 
+    /** Returns 409 (Conflict) when registration uses a username that already exists. */
     @ExceptionHandler(DuplicateUsernameException.class)
     ResponseEntity<ProblemDetail> handleDuplicateUsername(DuplicateUsernameException exception) {
         return problem(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    /**
+     * ResponseEntity sets the HTTP status; ProblemDetail supplies a standard JSON error body
+     * with fields such as title, status, and detail (the explanation of what went wrong).
+     */
     private ResponseEntity<ProblemDetail> problem(HttpStatus status, String detail) {
         return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detail));
     }
 
+    /** Returns 400 (Bad Request) when a service rejects invalid input. */
     @ExceptionHandler(ValidationException.class)
     ResponseEntity<ProblemDetail> handleValidation(ValidationException exception) {
         return problem(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 
+    /** Returns 400 (Bad Request) when request fields fail @Valid checks, such as @NotBlank. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ProblemDetail> handleInvalidRequestBody(MethodArgumentNotValidException exception) {
         // Only fixed validation messages are included; rejected values may contain credentials.
@@ -111,12 +118,16 @@ public class UserController {
         return problem(HttpStatus.BAD_REQUEST, detail);
     }
 
+    /** Returns 400 (Bad Request) for unreadable JSON or a customer ID that cannot be converted to a number. */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ProblemDetail> handleMalformedRequest(Exception exception) {
         return problem(HttpStatus.BAD_REQUEST, "Request body or customer ID is invalid.");
     }
 
-    /** WWW-Authenticate tells clients which authentication scheme to use when retrying. */
+    /**
+     * Returns 401 (Unauthorized) for missing, malformed, or incorrect credentials.
+     * WWW-Authenticate tells clients to use Basic authentication when retrying.
+     */
     @ExceptionHandler(UnauthorizedException.class)
     ResponseEntity<ProblemDetail> handleUnauthorized(UnauthorizedException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -124,17 +135,19 @@ public class UserController {
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage()));
     }
 
+    /** Returns 403 (Forbidden) when the authenticated user's role does not allow the operation. */
     @ExceptionHandler(ForbiddenException.class)
     ResponseEntity<ProblemDetail> handleForbidden(ForbiddenException exception) {
         return problem(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
+    /** Returns 404 (Not Found) when the requested customer is missing or the ID belongs to staff. */
     @ExceptionHandler(NotFoundException.class)
     ResponseEntity<ProblemDetail> handleNotFound(NotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    /** Database exception messages may contain SQL or connection details and must stay server-side. */
+    /** Returns 500 (Internal Server Error) for database failures without exposing SQL or connection details. */
     @ExceptionHandler(org.springframework.dao.DataAccessException.class)
     ResponseEntity<ProblemDetail> handlePersistenceFailure(Exception exception) {
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "The request could not be completed.");

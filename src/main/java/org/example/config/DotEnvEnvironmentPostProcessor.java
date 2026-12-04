@@ -13,15 +13,14 @@ import java.util.HashMap;
  * Loads settings from .env early enough for application.yml to use values such as ${DB_PASSWORD}.
  * Spring's Environment is the collection of configuration values available to the application.
  *
- * We added src/main/resources/META-INF/spring.factories to this project to register this class.
- * Spring Boot defines that filename and reads it automatically; it does not create the file for us.
- * Its entry names EnvironmentPostProcessor on the left and this class on the right. This registration
- * is separate from YAML: it tells Boot which class to run while preparing configuration.
- * Implementing the interface provides the postProcessEnvironment(...) method, but does not by itself
- * tell Boot to discover this class.
+ * EnvironmentPostProcessor is a Spring Boot interface for adding or changing configuration during
+ * startup. It requires this class to provide the postProcessEnvironment(...) method.
+ * We registered this class in src/main/resources/META-INF/spring.factories so Boot can discover it.
  *
- * Startup path: Main.main() calls SpringApplication.run(...). Boot reads the registration and calls
- * postProcessEnvironment(...) before creating application beans such as services and controllers.
+ * The registration tells Boot which class to find; the interface tells Boot which method to call.
+ * Implementing the interface alone does not register the class. Our code does not call the method
+ * itself, and this class does not need a Component or Bean annotation.
+ *
  * This method calls DotEnv.load(file) to read .env from the working directory, then adds the returned
  * settings to Spring's Environment. Controllers and services do not need to call this class themselves.
  * If .env is absent, startup continues using other configuration sources. Values supplied through
@@ -33,9 +32,12 @@ public class DotEnvEnvironmentPostProcessor implements EnvironmentPostProcessor 
      * or pass them ourselves. This happens before normal bean creation, rather than through bean
      * injection like the parameters of BankConfiguration.masterAdmin(...).
      *
-     * @param environment the configuration being prepared by Boot; ConfigurableEnvironment lets
-     *                    this method add .env as another source of settings. Those settings are
-     *                    then available through Spring's Environment and YAML placeholders.
+     * @param environment the ConfigurableEnvironment supplied by Boot during startup. The normal
+     *                    Environment interface lets us read settings with getProperty(...).
+     *                    ConfigurableEnvironment extends Environment, so it can also add, remove,
+     *                    or reorder the sources those settings come from. Here, getPropertySources()
+     *                    lets us add the .env values as a source. Other classes can then read them
+     *                    through Environment, and YAML placeholders can use them too.
      * @param application the SpringApplication instance running this startup, created by
      *                    SpringApplication.run(Main.class, args). The interface requires this
      *                    parameter, but this implementation only needs environment, so it is unused.

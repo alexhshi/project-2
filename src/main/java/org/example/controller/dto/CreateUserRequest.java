@@ -4,9 +4,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * A role is intentionally absent: public registration assigns CUSTOMER, while the protected
- * admin-only employee-registration route assigns EMPLOYEE. Request data cannot grant ADMIN.
- * The original password is used for hashing and must not appear in responses or logs.
+ * Used by UserController.registerCustomer() for POST /api/v1/customers and
+ * UserController.registerEmployee() for POST /api/v1/employees. These methods validate the fields
+ * and pass this object to UserService.registerCustomer() or UserService.registerEmployee().
+
+ *
+ * There is no role field because the application chooses the role: public registration creates
+ * a CUSTOMER, while the admin-only employee endpoint creates an EMPLOYEE. Request data cannot
+ * grant ADMIN. The password is hashed by AuthService before it is stored in the database.
+ * This request DTO is not returned to the caller;
+ * without the password or password hash. Never log this DTO's password.
  */
 public class CreateUserRequest {
     @NotBlank(message = "Username is required.")

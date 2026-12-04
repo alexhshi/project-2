@@ -35,6 +35,11 @@ public class AuthService {
         return register(username, password, firstName, lastName, email, Role.CUSTOMER);
     }
 
+    /**
+     * Shared registration steps for customers, employees, and admins. The calling method chooses
+     * the role; this helper cleans and validates fields, rejects duplicates, hashes the password,
+     * and flushes the insert so database constraint failures are handled here.
+     */
     private UserEntity register(String username, String password, String firstName,
                           String lastName, String email, Role role) {
         String normalizedUsername = normalizeUsername(username);
@@ -42,6 +47,7 @@ public class AuthService {
         String cleanFirstName = requiredText(firstName, "First name", 100);
         String cleanLastName = requiredText(lastName, "Last name", 100);
         String cleanEmail = requiredText(email, "Email", 254);
+        // Checks for a basic name@domain.suffix format with no whitespace or extra @ symbols.
         if (!cleanEmail.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
             throw new ValidationException("Enter a valid email address.");
         }
@@ -49,11 +55,14 @@ public class AuthService {
             throw new DuplicateUsernameException();
         }
         try {
+            //An id of 0 means no database id yet
             return users.saveAndFlush(new UserEntity(0, normalizedUsername, passwords.hash(password),
                     cleanFirstName, cleanLastName, cleanEmail, role));
+            // Database constraints are defined in schema.sql.
         } catch (DataIntegrityViolationException exception) {
-            // A competing registration can pass the lookup above; the database unique constraint decides the winner.
+            // Translate duplicate usernames into an API error; rethrow other database constraint failures.
             for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+                // Checks for a SQL exception with code 23505: a unique constraint violation (duplicate username).
                 if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
                     throw new DuplicateUsernameException();
                 }
@@ -62,10 +71,18 @@ public class AuthService {
         }
     }
 
+    /**
+     * Gives registration and login the same username format: trimmed and lowercase.
+     * Locale.ROOT keeps casing consistent across machines; null becomes empty for validation.
+     */
     private String normalizeUsername(String username) {
         return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Checks the normalized username's allowed characters and length, plus password length
+     * and blankness. Passwords are checked without trimming or changing the stored secret.
+     */
     private void validateCredentials(String normalizedUsername, String password) {
         if (!normalizedUsername.matches("[a-z0-9_.-]{3,50}")) {
             throw new ValidationException("Username must contain 3-50 letters, digits, dots, underscores, or hyphens.");
@@ -76,6 +93,10 @@ public class AuthService {
         }
     }
 
+    /**
+     * Validates a required profile field after trimming surrounding whitespace and returns
+     * the cleaned value. The label identifies the field in validation errors.
+     */
     private String requiredText(String value, String label, int maxLength) {
         if (value == null || value.trim().isEmpty() || value.trim().length() > maxLength) {
             throw new ValidationException(label + " is required and must be at most " + maxLength + " characters.");

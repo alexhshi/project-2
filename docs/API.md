@@ -35,7 +35,7 @@ mvn verify
 java -jar target/project_1-1.0-SNAPSHOT.jar
 ```
 
-Running `Main.main()` in IntelliJ starts the same Spring Boot server. The default base URL is **`http://localhost:8080`**, also reachable as `http://127.0.0.1:8080`. `SERVER_ADDRESS` and `SERVER_PORT` override the default `127.0.0.1:8080` binding. The base path `/` has no homepage and can return 404; send requests to the mapped endpoints.
+Running `Main.main()` in IntelliJ starts the same Spring Boot server. The default base URL is **`http://localhost:8080`**, also reachable as `http://127.0.0.1:8080`. `SERVER_ADDRESS` and `SERVER_PORT` override the default `127.0.0.1:8080` binding. The base path `/` has no homepage and can return 404 (Not Found); send requests to the mapped endpoints.
 
 The application follows controller ? service ? repository using Spring Boot 4.2.0, constructor injection, Spring Data JPA, request/response DTOs, and service transactions. Services inject `UserRepository` and `BankAccountRepository` directly. Authentication handles username normalization, password hashing, and duplicate usernames; `BankingService` owns account rules, row locks, refreshes, and atomic writes.
 
@@ -51,10 +51,10 @@ David's user-side work includes customer registration, admin-only employee regis
 
 | Method and path | Access | Response |
 | --- | --- | --- |
-| `POST /api/v1/customers` | Public | `201`, new customer DTO |
-| `POST /api/v1/employees` | Authenticated ADMIN only | `201`, new employee DTO |
-| `GET /api/v1/customers` | Authenticated EMPLOYEE or ADMIN | `200`, customer DTO array ordered by ID |
-| `GET /api/v1/customers/{customerId}` | Authenticated EMPLOYEE or ADMIN | `200`, one customer DTO |
+| `POST /api/v1/customers` | Public | `201 (Created)`, new customer DTO |
+| `POST /api/v1/employees` | Authenticated ADMIN only | `201 (Created)`, new employee DTO |
+| `GET /api/v1/customers` | Authenticated EMPLOYEE or ADMIN | `200 (OK)`, customer DTO array ordered by ID |
+| `GET /api/v1/customers/{customerId}` | Authenticated EMPLOYEE or ADMIN | `200 (OK)`, one customer DTO |
 
 ### Registration and response fields
 
@@ -70,7 +70,7 @@ Registration JSON:
 }
 ```
 
-Public customer registration always assigns CUSTOMER, even if a caller adds a `role` property. To create an employee, an ADMIN sends the same JSON fields to `POST /api/v1/employees` with HTTP Basic credentials. That endpoint always assigns EMPLOYEE; customers and employees receive 403, and no request field can grant ADMIN. Usernames are trimmed and lowercased (3-50 letters, digits, underscores, dots, or hyphens). Passwords must contain 8-128 characters and cannot be blank. Names are trimmed and limited to 100 characters; email must be valid and at most 254 characters. Passwords are hashed before persistence.
+Public customer registration always assigns CUSTOMER, even if a caller adds a `role` property. To create an employee, an ADMIN sends the same JSON fields to `POST /api/v1/employees` with HTTP Basic credentials. That endpoint always assigns EMPLOYEE; customers and employees receive 403 (Forbidden), and no request field can grant ADMIN. Usernames are trimmed and lowercased (3-50 letters, digits, underscores, dots, or hyphens). Passwords must contain 8-128 characters and cannot be blank. Names are trimmed and limited to 100 characters; email must be valid and at most 254 characters. Passwords are hashed before persistence.
 
 Responses contain only `id`, `username`, `firstName`, `lastName`, `email`, and `role`. Passwords, password hashes, and entity/account relationships are excluded.
 
@@ -78,12 +78,12 @@ Responses contain only `id`, `username`, `firstName`, `lastName`, `email`, and `
 
 | Status | Meaning |
 | --- | --- |
-| `400` | Invalid fields, JSON, or customer ID |
-| `401` | Missing/malformed authorization or incorrect credentials; includes Basic challenge |
-| `403` | Authenticated caller lacks EMPLOYEE/ADMIN privileges |
-| `404` | Customer does not exist, or requested ID belongs to a staff user |
-| `409` | Username already registered, including a duplicate insert race |
-| `500` | Database failure; SQL/connection details are excluded from the response |
+| `400 (Bad Request)` | Invalid fields, JSON, or customer ID |
+| `401 (Unauthorized)` | Missing/malformed authorization or incorrect credentials; includes Basic challenge |
+| `403 (Forbidden)` | Authenticated caller lacks EMPLOYEE/ADMIN privileges |
+| `404 (Not Found)` | Customer does not exist, or requested ID belongs to a staff user |
+| `409 (Conflict)` | Username already registered, including a duplicate insert race |
+| `500 (Internal Server Error)` | Database failure; SQL/connection details are excluded from the response |
 
 Errors use JSON Problem Details (`status`, `title`, `detail`). Customer lookups never expose staff records as customers. Employee creation is exposed only through the authenticated admin-only endpoint; there is no HTTP endpoint for granting ADMIN. `AuthService.registerAdmin` requires an existing admin actor; the opt-in startup bootstrap creates the first ADMIN through `AuthService.ensureMasterAdmin`.
 
@@ -91,7 +91,7 @@ Errors use JSON Problem Details (`status`, `title`, `detail`). Customer lookups 
 
 Alexander's account endpoints were integrated from `alex-2` commit `1d83f71`, including employee approval and denial. `BankingController` returns flat `AccountResponse` DTOs and handles account errors locally. The integrated API also supports admin operations on all accounts and zero-balance account closure. User registration remains in `UserController`; the overlapping `AuthController` is not included.
 
-All account routes require HTTP Basic credentials. Existing successful account responses use HTTP 200.
+All account routes require HTTP Basic credentials. Existing successful account responses use HTTP 200 (OK).
 
 ### Endpoints
 
@@ -150,14 +150,14 @@ transfers in either direction, and attempts to approve/reopen the account are re
 
 | Status | Meaning |
 | --- | --- |
-| `400` | Missing/malformed parameters, invalid account/customer IDs, or a banking service rule failure |
-| `401` | Missing/malformed Basic authentication or incorrect credentials; includes a Basic challenge |
-| `403` | Authenticated customer or employee attempts admin-only closure |
-| `500` | Database failure; SQL and connection details are excluded |
+| `400 (Bad Request)` | Missing/malformed parameters, invalid account/customer IDs, or a banking service rule failure |
+| `401 (Unauthorized)` | Missing/malformed Basic authentication or incorrect credentials; includes a Basic challenge |
+| `403 (Forbidden)` | Authenticated customer or employee attempts admin-only closure |
+| `500 (Internal Server Error)` | Database failure; SQL and connection details are excluded |
 
 Errors use JSON Problem Details. The inherited banking service reports permission, ownership,
 missing-record and operation failures through `ValidationException`, so those failures currently
-return 400. Closure's admin restriction returns 403. UserController's existing 403/404 behavior is unchanged.
+return 400 (Bad Request). Closure's admin restriction returns 403 (Forbidden). UserController's existing 403 (Forbidden)/404 (Not Found) behavior is unchanged.
 
 ### Account closure and stored procedure
 

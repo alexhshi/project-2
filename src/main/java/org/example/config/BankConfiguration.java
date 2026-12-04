@@ -19,12 +19,10 @@ public class BankConfiguration {
      * Spring Boot calls that lambda once per startup, which calls AuthService.ensureMasterAdmin().
      * No controller or HTTP request invokes it.
      *
-     * Bootstrap is opt-in to avoid unexpected privileged-user creation. It creates an ADMIN
+     * Bootstrap runs when we set BANK_BOOTSTRAP_ENABLED=true in the project's .env file.
+     * It is disabled by default to avoid unexpected privileged-user creation. It creates an ADMIN
      * or verifies an existing ADMIN; it never promotes another role or resets an existing password.
      *
-     * Spring supplies both method arguments automatically when creating this bean: AuthService
-     * comes from its Service annotation, and Environment is Spring's built-in configuration reader.
-     * The username/password are configuration values, not arguments supplied by a controller.
      * YAML maps MASTER_EMPLOYEE_USERNAME and MASTER_EMPLOYEE_PASSWORD from .env or the process
      * environment to the bank.bootstrap properties read below. These legacy variable names are
      * retained for compatibility; the account they configure now receives ADMIN.

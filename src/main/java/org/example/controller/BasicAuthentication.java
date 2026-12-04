@@ -39,6 +39,7 @@ public class BasicAuthentication {
      */
     public UserEntity authenticate(String authorization) {
         if (authorization == null || authorization.length() > 1024
+                // Basic auth headers start with "Basic " before the Base64-encoded username:password; ignore case.
                 || !authorization.regionMatches(true, 0, "Basic ", 0, 6)) {
             throw new UnauthorizedException();
         }
