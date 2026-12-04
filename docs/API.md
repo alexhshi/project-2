@@ -222,7 +222,7 @@ preserves the admin and unrelated records, and refuses unexpected identities or 
 with non-demo users. IDs remain generated automatically. Reimport the updated collections to use
 this mode; without it, they continue generating fresh usernames. The fixed demo collections passed
 two local PostgreSQL runs of 59 requests and 132 assertions each, with the reset between runs.
-Reset checks also verified repeat execution, unrelated-record preservation, and both refusal guards.
+Reset checks also verified repeat execution, unrelated-record preservation, and both refusal guards. The reset now uses one atomic block without temporary tables and clears an unfinished transaction first; use a dedicated reset editor after finishing other SQL work. Check DBeaver's Output panel for `Demo reset complete` and the removed counts. Recovery from an aborted session was verified with automatic and manual commit modes.
 
 Import both collections and set `baseUrl` to the running application. Supply private `adminUsername` and `adminPassword` environment values. Keep real credentials out of Git and exported collections. Run each collection in order against the intended test schema.
 
