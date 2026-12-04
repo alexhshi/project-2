@@ -212,6 +212,18 @@ and serialization of a racing deposit behind the closure lock.
 
 ### Postman collections and RDS results
 
+For repeatable presentation practice, import [Project_1_Demo.postman_environment.json](postman/Project_1_Demo.postman_environment.json)
+and select **Project 1 Demo**. Set its private local `adminPassword` from `.env`.
+This environment enables `demoMode=true`, which uses the five fixed `demo.p1.*` usernames listed
+in the [presentation script](PROJECT_1_PRESENTATION_SCRIPT.md#fixed-practice-values).
+Before repeating a demo, execute the complete [reset-demo.sql](postman/reset-demo.sql) in DBeaver
+against the Project 1 database. It deletes only those demo users and their accounts in `project_1`,
+preserves the admin and unrelated records, and refuses unexpected identities or accounts shared
+with non-demo users. IDs remain generated automatically. Reimport the updated collections to use
+this mode; without it, they continue generating fresh usernames. The fixed demo collections passed
+two local PostgreSQL runs of 59 requests and 132 assertions each, with the reset between runs.
+Reset checks also verified repeat execution, unrelated-record preservation, and both refusal guards.
+
 Import both collections and set `baseUrl` to the running application. Supply private `adminUsername` and `adminPassword` environment values. Keep real credentials out of Git and exported collections. Run each collection in order against the intended test schema.
 
 | Section | Collection | Requests | Assertions |

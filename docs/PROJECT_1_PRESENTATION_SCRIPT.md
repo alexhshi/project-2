@@ -10,32 +10,36 @@ Presentation format: start the application before presenting, then send selected
 
 David demonstrates user registration and customer information first. Alexander then demonstrates his account endpoints, including employee approval and denial, followed by the integrated admin operations and account closure. Both sections use saved Postman requests.
 
-## Before the presentation
+## Before the presentation: exact setup
 
-1. Use the branch you plan to demonstrate and verify both the user and bank account endpoints in the [API guide](API.md).
-2. Verify the Project 1 RDS schema and any migrations required by that final branch. See [database setup](API.md#database-and-private-configuration).
-3. Run the tests and build from the project root:
+1. In IntelliJ, open **Main.java** and run **Main.main()**. Leave it running. The backend address is **http://localhost:8080**. Alternatively, run `java -jar target/project_1-1.0-SNAPSHOT.jar` from the project root. Use one startup method.
+2. Reimport the updated [user collection](postman/Project_1_Users.postman_collection.json) and [account collection](postman/Project_1_Accounts_Admin.postman_collection.json) into Postman. Choose to replace/update the existing versions if prompted; the requests now support fixed demo usernames.
+3. Import [Project_1_Demo.postman_environment.json](postman/Project_1_Demo.postman_environment.json). Select **Project 1 Demo** in the top environment dropdown. It already defines `baseUrl=http://localhost:8080`, `demoMode=true`, and `adminUsername=master.employee`. Set its private local `adminPassword` to the value of `MASTER_EMPLOYEE_PASSWORD` from `.env`. Do not share that value.
+4. Before each practice run, open [reset-demo.sql](postman/reset-demo.sql) in DBeaver using your Project 1 PostgreSQL connection. Execute the **entire script** (SQL Editor > Execute SQL Script). It resets only the five demo identities below and their accounts, preserving the master admin and other users. It refuses unexpected identities or accounts shared with non-demo users. If it fails, roll back the SQL transaction and inspect the error before retrying. ID counters are not reset.
+5. In **Project 1 - Accounts and Admin**, send **Register alice**, **Register bob**, then **Register employee as admin**. Expect **201 Created** for each. Stop there: Alexander creates the accounts live. Do not resend **Register alice** during his section because it clears the saved account IDs.
+6. In **Project 1 - User API**, follow David's live sequence below, starting with **Register customer**. Open each saved request and click **Send**; its body, headers, authentication, and variable scripts are already configured.
+7. After a full rehearsal collection run, reset again and repeat step 5 before presenting. Do not run the full account collection just before the live demo: it would already move money and close the account.
+8. If **Register customer** returns **401**, check the Project 1 backend, resolved URL, and **No Auth** setting. It should return **201 Created**. A **409** in fixed demo mode usually means the prior demo users have not been reset.
+9. Keep a timer visible: David starts, Alexander takes over at **4:00**, and David closes at **9:30**. Keep `.env` and credential fields off the presentation screen.
 
-   ```powershell
-   mvn clean verify
-   ```
+## Fixed practice values
 
-4. Provision the first ADMIN using the documented opt-in bootstrap if needed. Keep the username and password in private local configuration. After provisioning, turn the bootstrap flag off.
-5. Start the application from the project root and leave it running:
+These are fictional demo credentials already used by the collection bodies and scripts. With **Project 1 Demo** selected, usernames stay the same every run. Keep the admin password private.
 
-   ```powershell
-   java -jar target/project_1-1.0-SNAPSHOT.jar
-   ```
+| Person | Username | Demo password | Role |
+| --- | --- | --- | --- |
+| David's customer | `demo.p1.customer` | `PostmanTest123!` | CUSTOMER |
+| David's employee | `demo.p1.employee` | `PostmanStaff123!` | EMPLOYEE |
+| Alice | `demo.p1.alice` | `PostmanBank123!` | CUSTOMER |
+| Bob | `demo.p1.bob` | `PostmanBank123!` | CUSTOMER |
+| Alexander's employee | `demo.p1.staff` | `PostmanBank123!` | EMPLOYEE |
+| Admin | `master.employee` | Private value of `MASTER_EMPLOYEE_PASSWORD` in `.env` | ADMIN |
 
-6. Import [the user collection](postman/Project_1_Users.postman_collection.json) and [the account/admin collection](postman/Project_1_Accounts_Admin.postman_collection.json). Set `baseUrl` to `http://localhost:8080` unless the port was changed; the default `http://127.0.0.1:8080` points to the same computer. Set `adminUsername` and `adminPassword` privately. Other collection passwords are fictional demo data.
-7. Run both complete collections during rehearsal. For David's live section, start again with **Register customer** and then **Admin registers employee** to generate fresh users. These user-collection variables are separate from Alexander's account-collection variables.
-8. After rehearsal and before the live presentation, prepare Alexander's fresh fixtures by sending only the first three account/admin requests, in this order: **Register alice**, **Register bob**, and **Register employee as admin**. The first request generates fresh usernames; the following requests save their generated IDs. Do not send **Register alice** again during his section: it resets the IDs and usernames needed for the demo. Do not run the rest of that collection before his live demonstration; it would already move money and close the account. No database reset is needed.
-9. Open Alexander's requests in the order listed below. His shortened live flow skips read-only and failure examples from the full collection, while preserving every prerequisite and money movement. Expect HTTP 200 for successful account operations, including applications; user registration uses 201.
-10. Keep a timer visible. Alexander starts at 4:00, finishes at 9:30, and hands back to David for the closing. Keep optional Q&A requests out of the main timed flow.
+Postman fills `{{customerUsername}}`, `{{aliceUsername}}`, and the other username variables with these values. IDs are still generated by PostgreSQL and saved automatically: `customerId`, `aliceId`, `bobId`, `sourceId` (Alice's personal account), `jointId`, `destinationId` (Bob's personal account), and `deniedId`. Do not type numeric IDs manually.
 
-Do not spend the presentation waiting for Maven or debugging startup. Keep the final test result and coverage report available for Q&A; show the running API during the demonstration.
+**Practice loop:** reset SQL, register Alice/Bob/staff, perform David's section, perform Alexander's section, repeat. Resetting removes their fictional balances and accounts so the same sequence starts from zero again. Other rehearsal records made with older timestamp usernames are preserved.
 
-Keep the saved success and error requests next to each other in Postman. Use the error requests named below so their authentication and bodies are already prepared. David's sequence shows one error for each user endpoint, followed by a validation error. Alexander's sequence demonstrates account decisions, money movements, ownership, validation, and closure without running all 42 account requests on screen.
+Without the demo environment, the collections default to `demoMode=false` and continue generating fresh usernames. The reset file only targets the fixed names above.
 
 ## Timing
 
@@ -58,123 +62,127 @@ Keep the saved success and error requests next to each other in Postman. Use the
 
 ## David: opening and user features
 
-### 0:00-0:30 — Introduce the project
+Use **Project 1 - User API**. For every row, open the saved request and click **Send**. Bodies and authentication are already configured.
 
-**Show:** Postman with the application already running.
+### 0:00-0:30 - Introduce the project
 
-**Say:**
+**Say:** "Our banking API supports customers, employees, and admins. I'll show registration and access to customer information, then Alexander will demonstrate banking operations."
 
-> Our project is a Spring Boot banking REST application with three roles: customers, employees, and admins. I'll demonstrate customer registration, admin-only employee creation, employee access to customer information, and the permissions that protect those operations. Alexander will present after my section.
+### 0:30-1:15 - Register a customer
 
-### 0:30-1:15 — Register a customer
+#### **POST /api/v1/customers**
 
-**Send:** **Register customer** — `POST {{baseUrl}}/api/v1/customers`, with no authentication.
+**Register customer: JSON request body** (values shown as they resolve in demo mode; Postman already fills its saved body):
 
 ```json
 {
-  "username": "{{customerUsername}}",
-  "password": "{{customerPassword}}",
+  "username": "demo.p1.customer",
+  "password": "PostmanTest123!",
   "firstName": "Postman",
   "lastName": "Customer",
   "email": "postman@example.com"
 }
 ```
 
-**Point out:** `201 Created`, the generated user ID, and `role: CUSTOMER`. The saved request creates a fresh username before sending and stores the returned `customerId` afterward.
+**Headers:** `Content-Type: application/json`. **Authorization:** No Auth.
 
-**Say:**
+Duplicate username uses this same body and reuses the saved username.
 
-> Registration is public, but the application assigns the customer role. The response includes the user's personal information and ID, while excluding the password and password hash. I'll use this customer to demonstrate the information employees can access.
+| Send in this order | Expect | Say |
+| --- | --- | --- |
+| **Register customer** | **201 Created**, `role: CUSTOMER`, generated `id` | "Public registration creates a customer. The response excludes the password and password hash." |
+| **Duplicate username** | **409 Conflict** | "The same username cannot be registered twice." |
 
-**Show an error:** Send **Duplicate username**, also `POST {{baseUrl}}/api/v1/customers`. It reuses the registered username without generating another one. Expect **409 Conflict**, with `detail: "That username is already registered."`.
+**Duplicate username** deliberately reuses `demo.p1.customer` and returns **409 Conflict**. In fixed demo mode, resending **Register customer** also returns 409 until you run the reset SQL.
 
-**Say:**
+### 1:15-2:00 - Create an employee as an admin
 
-> Sending the same username again is rejected with 409. The application preserves the existing user instead of replacing their account.
+#### **POST /api/v1/employees**
 
-Use **Duplicate username** for this demonstration: resending **Register customer** generates a fresh username and will normally succeed again.
-
-### 1:15-2:00 — Create an employee as an admin
-
-**Send:** **Admin registers employee** — `POST {{baseUrl}}/api/v1/employees`, using the ADMIN's Basic Auth credentials.
-
-**Point out:** `201 Created` and `role: EMPLOYEE`. This saved request includes `"role": "ADMIN"` deliberately; the server still assigns EMPLOYEE. The employee username is generated by the request's pre-request script.
-
-**Say:**
-
-> Staff registration requires an existing admin. Even if a request asks for the admin role, this endpoint creates only an employee. That prevents someone from granting themselves additional privileges through request data.
-
-**Show an error:** Send **Customer cannot register employees** — `POST {{baseUrl}}/api/v1/employees`, with the CUSTOMER's Basic Auth credentials. Expect **403 Forbidden**, with `detail: "An admin login is required to create an employee."`.
-
-**Say:**
-
-> These credentials belong to a real customer, but that customer cannot create staff. The service rejects the operation with 403, and no employee is created by this request.
-
-### 2:00-2:50 — View customer personal information as an employee
-
-**Send:** **Employee lists customers** — `GET {{baseUrl}}/api/v1/customers` with the newly created employee's Basic Auth credentials.
-
-**Show the list endpoint's error:** Send **Missing credentials**, which calls the same GET URL with **No Auth**. Expect **401 Unauthorized**, with `detail: "Valid banking user credentials are required."`.
-
-**Then send:** **Employee gets customer personal information** — `GET {{baseUrl}}/api/v1/customers/{{customerId}}`.
-
-**Point out:** `200 OK`, the customer list, and the individual customer's details. Staff accounts are excluded from this customer list. Passwords and hashes are excluded from both responses.
-
-**Show the single-customer endpoint's error:** Send **Missing customer**, which uses valid employee credentials and requests `GET {{baseUrl}}/api/v1/customers/9223372036854775807`. Expect **404 Not Found**, with `detail: "Customer not found."`.
-
-**Say:**
-
-> An employee can view all customer personal information or retrieve one customer by ID. Admins have this access as well. These responses contain only the fields intended for the API.
-
-> The list request requires authentication, which is why removing credentials produces 401. The individual lookup uses valid credentials, but the requested customer does not exist, so it produces 404.
-
-### 2:50-3:45 — Demonstrate validation and permissions
-
-**Send:** **Invalid registration** — `POST {{baseUrl}}/api/v1/customers`, with no authentication. Its body has a short password and missing names. Expect **400 Bad Request**. Point to the response's `detail` field and read the validation message aloud. When several fields fail, the current handler returns one validation message.
-
-**Explain the error format:** Error responses use JSON Problem Details. For example, the important fields in the missing-credentials response are:
+**Admin registers employee: JSON request body** (values shown as they resolve in demo mode; Postman already fills its saved body):
 
 ```json
 {
-  "title": "Unauthorized",
-  "status": 401,
-  "detail": "Valid banking user credentials are required."
+  "username": "demo.p1.employee",
+  "password": "PostmanStaff123!",
+  "firstName": "Postman",
+  "lastName": "Employee",
+  "email": "postman.staff@example.com",
+  "role": "ADMIN"
 }
 ```
 
-The actual response can also contain `type` and `instance`. Point out the status and readable detail rather than reading every field.
+**Headers:** `Content-Type: application/json`. **Authorization:** Basic Auth: {{adminUsername}} / {{adminPassword}}.
 
-**Say:**
+Customer cannot register employees uses this same body with the customer's Basic Auth credentials. The role field deliberately requests ADMIN; the server still assigns EMPLOYEE.
 
-> Authentication identifies the caller; authorization decides what that caller can do. A missing login receives 401, while a logged-in customer trying a staff operation receives 403. Invalid registration data receives 400 with a readable validation message.
+| Send in this order | Expect | Say |
+| --- | --- | --- |
+| **Admin registers employee** | **201 Created**, `role: EMPLOYEE` | "Only an admin can create employees. Even though this body asks for ADMIN, the server assigns EMPLOYEE." |
+| **Customer cannot register employees** | **403 Forbidden** | "A valid customer login does not give permission to create staff." |
 
-> We have also shown 404 for a missing customer and 409 for a duplicate username. These failures tell the caller what went wrong while protecting existing users and restricted operations.
+### 2:00-2:50 - View customer personal information
 
-If ahead of schedule, send **Customer cannot list customers** to demonstrate a 403 on the customer-list endpoint too. The additional cases below are available during Q&A.
+#### **GET /api/v1/customers**
 
-### 3:45-4:00 — Hand off to Alexander
+#### **GET /api/v1/customers/{customerId}**
 
-**Say:**
+**Body:** None for either GET route. **Authorization:** Basic Auth with `{{employeeUsername}}` / `{{employeePassword}}`; Postman generates the Authorization header. **Missing credentials** intentionally uses No Auth.
 
-> That completes my demonstration of registration, customer information, and user permissions. Alexander will now show personal and joint accounts, application decisions, banking transactions, and the integrated admin features.
+| Send in this order | Expect | Say |
+| --- | --- | --- |
+| **Employee lists customers** | **200 OK**, customer array | "Employees can view customer personal information, without credentials or staff records in the results." |
+| **Missing credentials** | **401 Unauthorized** | "Without credentials, access is rejected." |
+| **Employee gets customer personal information** | **200 OK**, the customer created above | "This request uses the saved customer ID to retrieve one customer." |
+| **Missing customer** | **404 Not Found** | "The employee is authenticated, but this customer ID does not exist." |
 
-**Do:** Hand over the presentation. Keep credentials in Postman's private configuration.
+### 2:50-3:45 - Demonstrate invalid input
+
+#### **POST /api/v1/customers**
+
+**Invalid registration: JSON request body** (values shown as they resolve in demo mode; Postman already fills its saved body):
+
+```json
+{
+  "username": "ab",
+  "password": "short",
+  "firstName": "",
+  "lastName": "",
+  "email": "invalid"
+}
+```
+
+**Headers:** `Content-Type: application/json`. **Authorization:** No Auth.
+
+| Send | Expect | Say |
+| --- | --- | --- |
+| **Invalid registration** | **400 Bad Request** | "Invalid registration fields are rejected. The detail field explains the error." |
+
+**Point to:** `title`, `status`, and `detail` in the error body.
+
+**Say:** "Authentication checks who the caller is. Authorization checks what they may do. We showed 401 for missing credentials, 403 for denied permission, 404 for a missing customer, and 409 for a duplicate username."
+
+### 3:45-4:00 - Hand off to Alexander
+
+**Say:** "That covers user registration and customer-information access. Alexander will now show applications, joint accounts, transactions, and admin account closure."
 
 ## Alexander: account features, 4:00-9:30
 
-Use the **account/admin collection** throughout this section. Alice and Bob are fictional test-customer labels already defined in that collection, not names of team members. Their actual usernames are generated for each run (for example, `bank.alice_<timestamp>_<suffix>` and `bank.bob_<timestamp>_<suffix>`). The bold request titles below are copied from the collection. Prepare these customers and the test employee before the presentation using the three setup requests listed above. The collection stores their generated usernames and IDs, so no numeric ID needs to be typed manually. David's user collection has its own variables.
-
-Send the saved requests below once, in the listed order. Their tests depend on the stated balances. If you accidentally repeat a money movement, prepare fresh fixtures and restart during rehearsal; do not repeat a deposit to try to correct a display. Read responses directly and keep code closed during the presentation.
+Use **Project 1 - Accounts and Admin**. Alice (`demo.p1.alice`), Bob (`demo.p1.bob`), and the employee (`demo.p1.staff`) must have been registered using the three setup requests above. Their usernames and IDs are saved automatically. Open each named request below and click **Send once**, in the listed order. The exact URLs below use `{{baseUrl}} = http://localhost:8080`; Postman fills in saved usernames and IDs. All requests in this live account sequence have **no body**; amounts and approval decisions are query parameters in the URL. Repeating a successful money movement changes the expected balances.
 
 ### 4:00-4:40 - Apply for personal and joint accounts
 
+#### **POST /api/v1/accounts**
+
+#### **POST /api/v1/accounts/jointapply**
+
 **Send:**
 
-| Saved request | Expected response |
-| --- | --- |
-| **Alice applies for a personal account** | `200`, `PENDING`, balance `0`; saves `sourceId` |
-| **Alice applies for a joint account with Bob** | `200`, `PENDING`, balance `0`; saves `jointId` |
-| **Bob applies for a personal account** | `200`, `PENDING`, balance `0`; saves `destinationId` |
+| Saved request | Exact method and URL | Expected response |
+| --- | --- | --- |
+| **Alice applies for a personal account** | **`POST {{baseUrl}}/api/v1/accounts`** | `200`, `PENDING`, balance `0`; saves `sourceId` |
+| **Alice applies for a joint account with Bob** | **`POST {{baseUrl}}/api/v1/accounts/jointapply?jointOwnerUsername={{bobUsername}}`** | `200`, `PENDING`, balance `0`; saves `jointId` |
+| **Bob applies for a personal account** | **`POST {{baseUrl}}/api/v1/accounts`** | `200`, `PENDING`, balance `0`; saves `destinationId` |
 
 The personal applications use `POST /api/v1/accounts`. The joint application uses `POST /api/v1/accounts/jointapply?jointOwnerUsername={{bobUsername}}`, with Alice's Basic Auth credentials.
 
@@ -186,16 +194,22 @@ The personal applications use `POST /api/v1/accounts`. The joint application use
 
 ### 4:40-5:35 - Approve and deny applications
 
+#### **GET /api/v1/applications**
+
+#### **PUT /api/v1/applications/{accountId}**
+
+#### **POST /api/v1/accounts**
+
 **Send:**
 
-| Saved request | Expected response |
-| --- | --- |
-| **Employee lists pending applications** | `200`; includes the new joint application |
-| **Employee approves joint application** | `200`, joint account becomes `APPROVED` |
-| **Admin approves Alice account** | `200`, Alice's personal account becomes `APPROVED` |
-| **Admin approves Bob account** | `200`, Bob's personal account becomes `APPROVED` |
-| **Create application to deny** | `200`; creates a separate pending account and saves `deniedId` |
-| **Admin denies application** | `200`, that separate account becomes `DENIED` |
+| Saved request | Exact method and URL | Expected response |
+| --- | --- | --- |
+| **Employee lists pending applications** | **`GET {{baseUrl}}/api/v1/applications`** | `200`; includes the new joint application |
+| **Employee approves joint application** | **`PUT {{baseUrl}}/api/v1/applications/{{jointId}}?approve=true`** | `200`, joint account becomes `APPROVED` |
+| **Admin approves Alice account** | **`PUT {{baseUrl}}/api/v1/applications/{{sourceId}}?approve=true`** | `200`, Alice's personal account becomes `APPROVED` |
+| **Admin approves Bob account** | **`PUT {{baseUrl}}/api/v1/applications/{{destinationId}}?approve=true`** | `200`, Bob's personal account becomes `APPROVED` |
+| **Create application to deny** | **`POST {{baseUrl}}/api/v1/accounts`** | `200`; creates a separate pending account and saves `deniedId` |
+| **Admin denies application** | **`PUT {{baseUrl}}/api/v1/applications/{{deniedId}}?approve=false`** | `200`, that separate account becomes `DENIED` |
 
 **Point out:** `GET /api/v1/applications` lists pending applications. The existing review endpoint is `PUT /api/v1/applications/{accountId}?approve=true` to approve and the same endpoint with `approve=false` to deny. It supports both employees and admins in the integrated application.
 
@@ -205,12 +219,16 @@ The personal applications use `POST /api/v1/accounts`. The joint application use
 
 ### 5:35-6:15 - Demonstrate a shared balance
 
+#### **PATCH /api/v1/accounts/{accountId}/deposit**
+
+#### **PATCH /api/v1/accounts/{accountId}/withdraw**
+
 **Send:**
 
-| Saved request | Expected response |
-| --- | --- |
-| **Bob deposits into joint account** | `200`, joint balance becomes `15` |
-| **Alice withdraws from shared balance** | `200`, the same joint balance becomes `10` |
+| Saved request | Exact method and URL | Expected response |
+| --- | --- | --- |
+| **Bob deposits into joint account** | **`PATCH {{baseUrl}}/api/v1/accounts/{{jointId}}/deposit?amount=15`** | `200`, joint balance becomes `15` |
+| **Alice withdraws from shared balance** | **`PATCH {{baseUrl}}/api/v1/accounts/{{jointId}}/withdraw?amount=5`** | `200`, the same joint balance becomes `10` |
 
 These call `PATCH /api/v1/accounts/{{jointId}}/deposit?amount=15` and `/withdraw?amount=5` with different owners' Basic Auth credentials.
 
@@ -222,15 +240,25 @@ These call `PATCH /api/v1/accounts/{{jointId}}/deposit?amount=15` and `/withdraw
 
 ### 6:15-7:15 - Show admin access and transfers
 
+#### **GET /api/v1/accounts**
+
+#### **PATCH /api/v1/accounts/{accountId}/deposit**
+
+#### **PATCH /api/v1/accounts/{accountId}/withdraw**
+
+#### **PATCH /api/v1/accounts/{accountId}/transfer**
+
+#### **GET /api/v1/customers/{customerId}/accounts**
+
 **Send:**
 
-| Saved request | Expected response |
-| --- | --- |
-| **Admin lists all accounts** | `200`; includes Alice's and Bob's accounts even though the admin owns neither |
-| **Admin deposits without ownership** | `200`, Alice's personal balance becomes `100` |
-| **Admin withdraws without ownership** | `200`, Alice's personal balance becomes `90` |
-| **Admin transfers across customers** | `200`, empty body; transfers `25` from Alice's personal account to Bob's |
-| **Admin reads Bob accounts and final balances** | `200`, includes Bob's personal balance `25` and joint balance `10` |
+| Saved request | Exact method and URL | Expected response |
+| --- | --- | --- |
+| **Admin lists all accounts** | **`GET {{baseUrl}}/api/v1/accounts`** | `200`; includes Alice's and Bob's accounts even though the admin owns neither |
+| **Admin deposits without ownership** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=100`** | `200`, Alice's personal balance becomes `100` |
+| **Admin withdraws without ownership** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=10`** | `200`, Alice's personal balance becomes `90` |
+| **Admin transfers across customers** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25`** | `200`, empty body; transfers `25` from Alice's personal account to Bob's |
+| **Admin reads Bob accounts and final balances** | **`GET {{baseUrl}}/api/v1/customers/{{bobId}}/accounts`** | `200`, includes Bob's personal balance `25` and joint balance `10` |
 
 The transfer URL is `PATCH /api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25`. Bob's account information comes from `GET /api/v1/customers/{{bobId}}/accounts`, a route available to both employees and admins.
 
@@ -242,13 +270,17 @@ The transfer URL is `PATCH /api/v1/accounts/{{sourceId}}/transfer?toAccountId={{
 
 ### 7:15-8:00 - Reject invalid transactions
 
+#### **PATCH /api/v1/accounts/{accountId}/deposit**
+
+#### **PATCH /api/v1/accounts/{accountId}/withdraw**
+
 **Send:**
 
-| Saved request | Expected response and detail |
-| --- | --- |
-| **Unrelated customer cannot deposit** | `400`, `You can only change your own accounts.` |
-| **Admin cannot deposit negative money** | `400`, `Amount must be greater than zero.` |
-| **Admin cannot overdraw** | `400`, `Insufficient funds.`; attempts to withdraw `66` from Alice's `65` |
+| Saved request | Exact method and URL | Expected response and detail |
+| --- | --- | --- |
+| **Unrelated customer cannot deposit** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | `400`, `You can only change your own accounts.` |
+| **Admin cannot deposit negative money** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=-1`** | `400`, `Amount must be greater than zero.` |
+| **Admin cannot overdraw** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=66`** | `400`, `Insufficient funds.`; attempts to withdraw `66` from Alice's `65` |
 
 **Say:**
 
@@ -258,15 +290,23 @@ Do not describe every account permission failure as 403: the inherited ownership
 
 ### 8:00-9:20 - Close an account without losing its record
 
+#### **PATCH /api/v1/accounts/{accountId}/withdraw**
+
+#### **PATCH /api/v1/accounts/{accountId}/close**
+
+#### **PATCH /api/v1/accounts/{accountId}/deposit**
+
+#### **GET /api/v1/accounts/{accountId}/details**
+
 **Send:**
 
-| Saved request | Expected response |
-| --- | --- |
-| **Admin cannot close a nonzero balance** | `400`, `An account must have a zero balance before closure.` |
-| **Admin empties account before closure** | `200`; withdraws the remaining `65`, leaving balance `0` |
-| **Admin closes via stored procedure** | `200`, status `CLOSED`, balance `0` |
-| **Closed account rejects admin deposit** | `400`, `Transactions require an approved account.` |
-| **Customer can still read closed history** | `200`; Alice can still read the same account ID with `CLOSED` and balance `0` |
+| Saved request | Exact method and URL | Expected response |
+| --- | --- | --- |
+| **Admin cannot close a nonzero balance** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/close`** | `400`, `An account must have a zero balance before closure.` |
+| **Admin empties account before closure** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/withdraw?amount=65`** | `200`; withdraws the remaining `65`, leaving balance `0` |
+| **Admin closes via stored procedure** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/close`** | `200`, status `CLOSED`, balance `0` |
+| **Closed account rejects admin deposit** | **`PATCH {{baseUrl}}/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | `400`, `Transactions require an approved account.` |
+| **Customer can still read closed history** | **`GET {{baseUrl}}/api/v1/accounts/{{sourceId}}/details`** | `200`; Alice can still read the same account ID with `CLOSED` and balance `0` |
 
 The close route is `PATCH /api/v1/accounts/{{sourceId}}/close`. The final read is `GET /api/v1/accounts/{{sourceId}}/details` with Alice's credentials.
 
@@ -275,6 +315,7 @@ The close route is `PATCH /api/v1/accounts/{{sourceId}}/close`. The final read i
 > Closing an account requires an admin and a zero balance. The first attempt fails because Alice still has sixty-five dollars. After withdrawing it, the admin can close the account. Our stored procedure performs the database update, which meets the stretch goal. The closed account rejects further transactions, but Alice can still view its retained record. It cannot be reopened.
 
 **Point out:** Closure changes the status; it does not delete the account or its ownership records. The final request shows the retained account, not a separate transaction-history endpoint. Leave SQL and code closed; explain the procedure verbally unless asked during Q&A.
+
 
 ### 9:20-9:30 - Hand back to David
 
@@ -287,6 +328,20 @@ The close route is `PATCH /api/v1/accounts/{{sourceId}}/close`. The final read i
 **Say:**
 
 > Thank you for watching our demonstration. The application uses Spring Data JPA with PostgreSQL on AWS RDS, and separates HTTP requests, business rules, and persistence into three layers. We're ready for questions.
+
+## After rehearsal: reset for the next practice run
+
+These are practice steps, not lines to read during the presentation.
+
+1. Stop sending requests in Postman. The backend can stay running.
+2. Open **DBeaver** and connect to the same PostgreSQL database your backend uses (`DB_URL` in `.env`). Use the database connection credentials, not the banking admin login.
+3. Open **File > Open File** and select `docs/postman/reset-demo.sql` inside this project.
+4. In the SQL editor's connection selector, choose that Project 1 database connection. The script explicitly targets the **project_1** schema.
+5. Run **SQL Editor > Execute SQL Script** to execute the entire file, including `BEGIN` and `COMMIT`. Do not execute just the statement under the cursor.
+6. Confirm execution finishes without errors. The script reports `removed_demo_users` and `removed_demo_accounts`. After the complete demo, expect **5 users and 4 accounts** removed. Running it again with nothing to reset reports **0 and 0**. Your master admin and unrelated records remain.
+7. If execution fails, run `ROLLBACK;` in that SQL editor and read the error. The script refuses unexpected demo identities or accounts shared with non-demo users; do not remove those checks.
+8. Return to Postman and select **Project 1 Demo**. In **Project 1 - Accounts and Admin**, send **Register alice**, **Register bob**, then **Register employee as admin**. Each should return **201 Created**.
+9. Start David's section again with **Register customer**. Follow the script in order. Postman replaces the old saved IDs as new records are created; numeric IDs may change after each reset.
 
 ## David's Q&A preparation
 
@@ -360,7 +415,7 @@ Keep these available after the live flow; they do not add successful money movem
 - [ ] Rehearse customer registration, employee creation, customer-list access, and single-customer lookup through Postman.
 - [ ] Verify each endpoint's success and error example: 201/200 successes, 400 invalid input, 401 missing credentials, 403 role restrictions, 404 missing customers, and 409 duplicate usernames.
 - [ ] Confirm responses exclude passwords and hashes, and employee registration cannot grant ADMIN.
-- [ ] Prepare fresh account fixtures after the full rehearsal run; verify all generated usernames and IDs are set.
+- [ ] Run reset-demo.sql after the full rehearsal, then register Alice, Bob, and staff; verify their saved IDs are set.
 - [ ] Rehearse Alexander's selected requests exactly once in the documented order; confirm Alice's personal balance is 65 before the final withdrawal, Bob's is 25, and the joint balance is 10.
 - [ ] Demonstrate employee approval, admin approval/denial, joint-owner transactions, an admin transfer, rejected transactions, and zero-balance closure with a retained account read.
 - [ ] Rehearse once with a timer: David first, Alexander at 4:00, David closing at 9:30. Keep extra Q&A requests outside the 10-minute demonstration.

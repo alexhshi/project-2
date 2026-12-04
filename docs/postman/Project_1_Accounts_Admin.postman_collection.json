@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Project 1 - Accounts and Admin",
-    "description": "Run in order in a test schema. Creates fictional customers, an employee, personal/joint accounts, and a closed account. Set adminUsername/adminPassword privately in a Postman environment; no real credentials are saved. Install the closure migration and stored procedure first. The collection preserves its test records for inspection.",
+    "description": "Run in order in a test schema. Creates fictional customers, an employee, personal/joint accounts, and a closed account. Set adminUsername/adminPassword privately in a Postman environment; no real credentials are saved. Install the closure migration and stored procedure first. The collection preserves its test records for inspection. Select the Project 1 Demo environment (demoMode=true) for fixed demo usernames; run reset-demo.sql before repeating. Without demo mode, registrations generate fresh usernames as before.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -68,6 +68,10 @@
     {
       "key": "deniedId",
       "value": ""
+    },
+    {
+      "key": "demoMode",
+      "value": "false"
     }
   ],
   "item": [
@@ -101,9 +105,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
               "const suffix = Date.now() + \"_\" + Math.floor(Math.random() * 100000);",
-              "for (const actor of [\"alice\", \"bob\", \"staff\"]) pm.collectionVariables.set(actor + \"Username\", \"bank.\" + actor + \"_\" + suffix);",
-              "for (const key of [\"aliceId\", \"bobId\", \"sourceId\", \"jointId\", \"destinationId\", \"deniedId\"]) pm.collectionVariables.unset(key);"
+              "for (const actor of [\"alice\", \"bob\", \"staff\"]) pm.collectionVariables.set(actor + \"Username\", demo ? \"demo.p1.\" + actor : \"bank.\" + actor + \"_\" + suffix);",
+              "for (const key of [\"aliceId\", \"bobId\", \"staffId\", \"sourceId\", \"jointId\", \"destinationId\", \"deniedId\"]) pm.collectionVariables.unset(key);"
             ]
           }
         },

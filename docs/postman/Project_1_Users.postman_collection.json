@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Project 1 - User API",
-    "description": "David's user-side REST checks. Set adminUsername/adminPassword only in a private Postman environment. Run in order against the Project 1 test schema: the collection creates distinct fictional customers and employees. The employee password is demo data; do not export real credentials.",
+    "description": "David's user-side REST checks. Set adminUsername/adminPassword only in a private Postman environment. Run in order against the Project 1 test schema: the collection creates distinct fictional customers and employees. The employee password is demo data; do not export real credentials. Select the Project 1 Demo environment (demoMode=true) for fixed demo usernames; run reset-demo.sql before repeating. Without demo mode, registrations generate fresh usernames as before.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -36,6 +36,10 @@
     {
       "key": "adminPassword",
       "value": ""
+    },
+    {
+      "key": "demoMode",
+      "value": "false"
     }
   ],
   "item": [
@@ -69,7 +73,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.collectionVariables.set(\"customerUsername\", \"postman.\" + Date.now());"
+              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
+              "pm.collectionVariables.set(\"customerUsername\", demo ? \"demo.p1.customer\" : \"postman.\" + Date.now());",
+              "pm.collectionVariables.unset(\"customerId\");"
             ]
           }
         },
@@ -165,7 +171,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.collectionVariables.set(\"employeeUsername\", \"postman.staff.\" + Date.now());"
+              "const demo = String(pm.variables.get(\"demoMode\")).toLowerCase() === \"true\";",
+              "pm.collectionVariables.set(\"employeeUsername\", demo ? \"demo.p1.employee\" : \"postman.staff.\" + Date.now());"
             ]
           }
         },
