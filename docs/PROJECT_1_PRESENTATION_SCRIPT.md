@@ -16,11 +16,89 @@ David demonstrates user registration and customer information first. Alexander t
 2. Reimport the updated [user collection](postman/Project_1_Users.postman_collection.json) and [account collection](postman/Project_1_Accounts_Admin.postman_collection.json) into Postman. Choose to replace/update the existing versions if prompted; the request bodies and demo credentials now contain literal values.
 3. Import [Project_1_Demo.postman_environment.json](postman/Project_1_Demo.postman_environment.json). Select **Project 1 Demo** in the top environment dropdown. It defines `adminUsername=master.employee`. The collections use `http://localhost:8080` directly; no demoMode or baseUrl setting is needed. Set its private local `adminPassword` to the value of `MASTER_EMPLOYEE_PASSWORD` from `.env`. Do not share that value.
 4. Before each practice run, open [reset-demo.sql](postman/reset-demo.sql) in DBeaver using your Project 1 PostgreSQL connection. Execute the **entire script** (SQL Editor > Execute SQL Script). It resets only the five demo identities below and their accounts, preserving the master admin and other users. It refuses unexpected identities or accounts shared with non-demo users. It first clears any unfinished transaction on that connection, so use a dedicated reset editor and finish other SQL work first. ID counters are not reset.
-5. In **Project 1 - Accounts and Admin**, send **Register alice**, **Register bob**, then **Register employee as admin**. Expect **201 Created** for each. Stop there: Alexander creates the accounts live. Do not resend **Register alice** during his section because it clears the saved account IDs.
+5. Complete **Alexander: exact setup requests before the timer** below. It shows the exact saved request names, HTTP methods, URLs, authentication, and bodies for **Register alice**, **Register bob**, and **Register employee as admin**. Stop after those three setup requests.
 6. In **Project 1 - User API**, follow David's live sequence below, starting with **Register customer**. Open each saved request and click **Send**; its body, headers, authentication, and variable scripts are already configured.
 7. After a full rehearsal collection run, reset again and repeat step 5 before presenting. Do not run the full account collection just before the live demo: it would already move money and close the account.
 8. If **Register customer** returns **401**, check the Project 1 backend, resolved URL, and **No Auth** setting. It should return **201 Created**. A **409** with fixed usernames usually means the prior demo users have not been reset.
 9. Keep a timer visible: David starts, Alexander takes over at **4:00**, and David closes at **9:30**. Keep `.env` and credential fields off the presentation screen.
+
+## Alexander: exact setup requests before the timer
+
+Open **Project 1 - Accounts and Admin** in Postman. Send its first three saved requests in this order. These are setup steps before David starts; they are not requests in the User API collection.
+
+### Setup 1: open **Register alice**
+
+**Method:** `POST`
+
+**URL:** `http://localhost:8080/api/v1/customers`
+
+**Authorization:** **No Auth**.
+
+**Header:** `Content-Type: application/json`
+
+**Body (already saved):**
+
+```json
+{
+  "username": "demo.p1.alice",
+  "password": "PostmanBank123!",
+  "firstName": "Alice",
+  "lastName": "Postman",
+  "email": "alice.postman@example.com"
+}
+```
+
+**Send once. Expect:** `201 Created`, `role: CUSTOMER`. Continue to the next setup request.
+
+### Setup 2: open **Register bob**
+
+**Method:** `POST`
+
+**URL:** `http://localhost:8080/api/v1/customers`
+
+**Authorization:** **No Auth**.
+
+**Header:** `Content-Type: application/json`
+
+**Body (already saved):**
+
+```json
+{
+  "username": "demo.p1.bob",
+  "password": "PostmanBank123!",
+  "firstName": "Bob",
+  "lastName": "Postman",
+  "email": "bob.postman@example.com"
+}
+```
+
+**Send once. Expect:** `201 Created`, `role: CUSTOMER`. Continue to the next setup request.
+
+### Setup 3: open **Register employee as admin**
+
+**Method:** `POST`
+
+**URL:** `http://localhost:8080/api/v1/employees`
+
+**Authorization:** **Basic Auth**: username `{{adminUsername}}`, password `{{adminPassword}}` from your private environment.
+
+**Header:** `Content-Type: application/json`
+
+**Body (already saved):**
+
+```json
+{
+  "username": "demo.p1.staff",
+  "password": "PostmanBank123!",
+  "firstName": "Staff",
+  "lastName": "Postman",
+  "email": "staff.postman@example.com"
+}
+```
+
+**Send once. Expect:** `201 Created`, `role: EMPLOYEE`.
+
+**Setup is complete.** Stop here until Alexander's timed section. His first live request is **Alice applies for a personal account**, collection request **4**. Do not send **Register employee as admin** again during David's live employee-registration step; that step uses **Project 1 - User API > Admin registers employee**.
 
 ## Fixed practice values
 
@@ -170,7 +248,7 @@ Customer cannot register employees uses this same body with the customer's Basic
 
 ## Alexander: account features, 4:00-9:30
 
-Use **Project 1 - Accounts and Admin**. Alice (`demo.p1.alice`), Bob (`demo.p1.bob`), and the employee (`demo.p1.staff`) must have been registered using the three setup requests above. Their usernames are fixed; their generated IDs are saved automatically. Open each named request below and click **Send once**, in the listed order. The URLs below use `http://localhost:8080` directly; Postman fills only the saved database IDs. All requests in this live account sequence have **no body**; amounts and approval decisions are query parameters in the URL. Repeating a successful money movement changes the expected balances.
+Use **Project 1 - Accounts and Admin**. Alice (`demo.p1.alice`), Bob (`demo.p1.bob`), and the employee (`demo.p1.staff`) must have been registered using the three setup requests above. Their usernames are fixed; their generated IDs are saved automatically. Each row below gives the exact collection position, saved request to open, HTTP method, full URL, and caller. Start at **request 4** and work down to **request 27**, clicking **Send once** per row. All rows belong to **Project 1 - Accounts and Admin**. The URLs below use `http://localhost:8080` directly; Postman fills only the saved database IDs. All requests in this live account sequence have **no body**; amounts and approval decisions are query parameters in the URL. Repeating a successful money movement changes the expected balances.
 
 ### 4:00-4:40 - Apply for personal and joint accounts
 
@@ -180,11 +258,11 @@ Use **Project 1 - Accounts and Admin**. Alice (`demo.p1.alice`), Bob (`demo.p1.b
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response |
-| --- | --- | --- |
-| **Alice applies for a personal account** | **`POST http://localhost:8080/api/v1/accounts`** | `200`, `PENDING`, balance `0`; saves `sourceId` |
-| **Alice applies for a joint account with Bob** | **`POST http://localhost:8080/api/v1/accounts/jointapply?jointOwnerUsername=demo.p1.bob`** | `200`, `PENDING`, balance `0`; saves `jointId` |
-| **Bob applies for a personal account** | **`POST http://localhost:8080/api/v1/accounts`** | `200`, `PENDING`, balance `0`; saves `destinationId` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response |
+| --- | --- | --- | --- | --- |
+| **4** | **Alice applies for a personal account** | **`POST http://localhost:8080/api/v1/accounts`** | `demo.p1.alice` | `200`, `PENDING`, balance `0`; saves `sourceId` |
+| **5** | **Alice applies for a joint account with Bob** | **`POST http://localhost:8080/api/v1/accounts/jointapply?jointOwnerUsername=demo.p1.bob`** | `demo.p1.alice` | `200`, `PENDING`, balance `0`; saves `jointId` |
+| **6** | **Bob applies for a personal account** | **`POST http://localhost:8080/api/v1/accounts`** | `demo.p1.bob` | `200`, `PENDING`, balance `0`; saves `destinationId` |
 
 The personal applications use `POST /api/v1/accounts`. The joint application uses `POST /api/v1/accounts/jointapply?jointOwnerUsername=demo.p1.bob`, with Alice's Basic Auth credentials.
 
@@ -204,14 +282,14 @@ The personal applications use `POST /api/v1/accounts`. The joint application use
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response |
-| --- | --- | --- |
-| **Employee lists pending applications** | **`GET http://localhost:8080/api/v1/applications`** | `200`; includes the new joint application |
-| **Employee approves joint application** | **`PUT http://localhost:8080/api/v1/applications/{{jointId}}?approve=true`** | `200`, joint account becomes `APPROVED` |
-| **Admin approves Alice account** | **`PUT http://localhost:8080/api/v1/applications/{{sourceId}}?approve=true`** | `200`, Alice's personal account becomes `APPROVED` |
-| **Admin approves Bob account** | **`PUT http://localhost:8080/api/v1/applications/{{destinationId}}?approve=true`** | `200`, Bob's personal account becomes `APPROVED` |
-| **Create application to deny** | **`POST http://localhost:8080/api/v1/accounts`** | `200`; creates a separate pending account and saves `deniedId` |
-| **Admin denies application** | **`PUT http://localhost:8080/api/v1/applications/{{deniedId}}?approve=false`** | `200`, that separate account becomes `DENIED` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response |
+| --- | --- | --- | --- | --- |
+| **7** | **Employee lists pending applications** | **`GET http://localhost:8080/api/v1/applications`** | `demo.p1.staff` | `200`; includes the new joint application |
+| **8** | **Employee approves joint application** | **`PUT http://localhost:8080/api/v1/applications/{{jointId}}?approve=true`** | `demo.p1.staff` | `200`, joint account becomes `APPROVED` |
+| **9** | **Admin approves Alice account** | **`PUT http://localhost:8080/api/v1/applications/{{sourceId}}?approve=true`** | Admin (`{{adminUsername}}`) | `200`, Alice's personal account becomes `APPROVED` |
+| **10** | **Admin approves Bob account** | **`PUT http://localhost:8080/api/v1/applications/{{destinationId}}?approve=true`** | Admin (`{{adminUsername}}`) | `200`, Bob's personal account becomes `APPROVED` |
+| **11** | **Create application to deny** | **`POST http://localhost:8080/api/v1/accounts`** | `demo.p1.alice` | `200`; creates a separate pending account and saves `deniedId` |
+| **12** | **Admin denies application** | **`PUT http://localhost:8080/api/v1/applications/{{deniedId}}?approve=false`** | Admin (`{{adminUsername}}`) | `200`, that separate account becomes `DENIED` |
 
 **Point out:** `GET /api/v1/applications` lists pending applications. The existing review endpoint is `PUT /api/v1/applications/{accountId}?approve=true` to approve and the same endpoint with `approve=false` to deny. It supports both employees and admins in the integrated application.
 
@@ -227,10 +305,10 @@ The personal applications use `POST /api/v1/accounts`. The joint application use
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response |
-| --- | --- | --- |
-| **Bob deposits into joint account** | **`PATCH http://localhost:8080/api/v1/accounts/{{jointId}}/deposit?amount=15`** | `200`, joint balance becomes `15` |
-| **Alice withdraws from shared balance** | **`PATCH http://localhost:8080/api/v1/accounts/{{jointId}}/withdraw?amount=5`** | `200`, the same joint balance becomes `10` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response |
+| --- | --- | --- | --- | --- |
+| **13** | **Bob deposits into joint account** | **`PATCH http://localhost:8080/api/v1/accounts/{{jointId}}/deposit?amount=15`** | `demo.p1.bob` | `200`, joint balance becomes `15` |
+| **14** | **Alice withdraws from shared balance** | **`PATCH http://localhost:8080/api/v1/accounts/{{jointId}}/withdraw?amount=5`** | `demo.p1.alice` | `200`, the same joint balance becomes `10` |
 
 These call `PATCH /api/v1/accounts/{{jointId}}/deposit?amount=15` and `/withdraw?amount=5` with different owners' Basic Auth credentials.
 
@@ -254,13 +332,13 @@ These call `PATCH /api/v1/accounts/{{jointId}}/deposit?amount=15` and `/withdraw
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response |
-| --- | --- | --- |
-| **Admin lists all accounts** | **`GET http://localhost:8080/api/v1/accounts`** | `200`; includes Alice's and Bob's accounts even though the admin owns neither |
-| **Admin deposits without ownership** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=100`** | `200`, Alice's personal balance becomes `100` |
-| **Admin withdraws without ownership** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=10`** | `200`, Alice's personal balance becomes `90` |
-| **Admin transfers across customers** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25`** | `200`, empty body; transfers `25` from Alice's personal account to Bob's |
-| **Admin reads Bob accounts and final balances** | **`GET http://localhost:8080/api/v1/customers/{{bobId}}/accounts`** | `200`, includes Bob's personal balance `25` and joint balance `10` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response |
+| --- | --- | --- | --- | --- |
+| **15** | **Admin lists all accounts** | **`GET http://localhost:8080/api/v1/accounts`** | Admin (`{{adminUsername}}`) | `200`; includes Alice's and Bob's accounts even though the admin owns neither |
+| **16** | **Admin deposits without ownership** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=100`** | Admin (`{{adminUsername}}`) | `200`, Alice's personal balance becomes `100` |
+| **17** | **Admin withdraws without ownership** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=10`** | Admin (`{{adminUsername}}`) | `200`, Alice's personal balance becomes `90` |
+| **18** | **Admin transfers across customers** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25`** | Admin (`{{adminUsername}}`) | `200`, empty body; transfers `25` from Alice's personal account to Bob's |
+| **19** | **Admin reads Bob accounts and final balances** | **`GET http://localhost:8080/api/v1/customers/{{bobId}}/accounts`** | Admin (`{{adminUsername}}`) | `200`, includes Bob's personal balance `25` and joint balance `10` |
 
 The transfer URL is `PATCH /api/v1/accounts/{{sourceId}}/transfer?toAccountId={{destinationId}}&amount=25`. Bob's account information comes from `GET /api/v1/customers/{{bobId}}/accounts`, a route available to both employees and admins.
 
@@ -278,11 +356,11 @@ The transfer URL is `PATCH /api/v1/accounts/{{sourceId}}/transfer?toAccountId={{
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response and detail |
-| --- | --- | --- |
-| **Unrelated customer cannot deposit** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | `400`, `You can only change your own accounts.` |
-| **Admin cannot deposit negative money** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=-1`** | `400`, `Amount must be greater than zero.` |
-| **Admin cannot overdraw** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=66`** | `400`, `Insufficient funds.`; attempts to withdraw `66` from Alice's `65` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response and detail |
+| --- | --- | --- | --- | --- |
+| **20** | **Unrelated customer cannot deposit** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | `demo.p1.bob` | `400`, `You can only change your own accounts.` |
+| **21** | **Admin cannot deposit negative money** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=-1`** | Admin (`{{adminUsername}}`) | `400`, `Amount must be greater than zero.` |
+| **22** | **Admin cannot overdraw** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=66`** | Admin (`{{adminUsername}}`) | `400`, `Insufficient funds.`; attempts to withdraw `66` from Alice's `65` |
 
 **Say:**
 
@@ -302,13 +380,13 @@ Do not describe every account permission failure as 403: the inherited ownership
 
 **Send:**
 
-| Saved request | Exact method and URL | Expected response |
-| --- | --- | --- |
-| **Admin cannot close a nonzero balance** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/close`** | `400`, `An account must have a zero balance before closure.` |
-| **Admin empties account before closure** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=65`** | `200`; withdraws the remaining `65`, leaving balance `0` |
-| **Admin closes via stored procedure** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/close`** | `200`, status `CLOSED`, balance `0` |
-| **Closed account rejects admin deposit** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | `400`, `Transactions require an approved account.` |
-| **Customer can still read closed history** | **`GET http://localhost:8080/api/v1/accounts/{{sourceId}}/details`** | `200`; Alice can still read the same account ID with `CLOSED` and balance `0` |
+| Collection # | Open this exact saved request | Method and URL | Basic Auth caller | Expected response |
+| --- | --- | --- | --- | --- |
+| **23** | **Admin cannot close a nonzero balance** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/close`** | Admin (`{{adminUsername}}`) | `400`, `An account must have a zero balance before closure.` |
+| **24** | **Admin empties account before closure** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/withdraw?amount=65`** | Admin (`{{adminUsername}}`) | `200`; withdraws the remaining `65`, leaving balance `0` |
+| **25** | **Admin closes via stored procedure** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/close`** | Admin (`{{adminUsername}}`) | `200`, status `CLOSED`, balance `0` |
+| **26** | **Closed account rejects admin deposit** | **`PATCH http://localhost:8080/api/v1/accounts/{{sourceId}}/deposit?amount=1`** | Admin (`{{adminUsername}}`) | `400`, `Transactions require an approved account.` |
+| **27** | **Customer can still read closed history** | **`GET http://localhost:8080/api/v1/accounts/{{sourceId}}/details`** | `demo.p1.alice` | `200`; Alice can still read the same account ID with `CLOSED` and balance `0` |
 
 The close route is `PATCH /api/v1/accounts/{{sourceId}}/close`. The final read is `GET /api/v1/accounts/{{sourceId}}/details` with Alice's credentials.
 
@@ -317,6 +395,7 @@ The close route is `PATCH /api/v1/accounts/{{sourceId}}/close`. The final read i
 > Closing an account requires an admin and a zero balance. The first attempt fails because Alice still has sixty-five dollars. After withdrawing it, the admin can close the account. Our stored procedure performs the database update, which meets the stretch goal. The closed account rejects further transactions, but Alice can still view its retained record. It cannot be reopened.
 
 **Point out:** Closure changes the status; it does not delete the account or its ownership records. The final request shows the retained account, not a separate transaction-history endpoint. Leave SQL and code closed; explain the procedure verbally unless asked during Q&A.
+
 
 
 ### 9:20-9:30 - Hand back to David
