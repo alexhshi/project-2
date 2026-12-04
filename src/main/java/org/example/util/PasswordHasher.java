@@ -14,6 +14,16 @@ import javax.crypto.spec.PBEKeySpec;
  * Uses PBKDF2 with HMAC-SHA256: new hashes use 210,000 iterations, a 16-byte random salt,
  * and a 256-bit (32-byte) output.
  *
+ * PBKDF2 is the password-hashing algorithm it uses.
+ * PBKDF2 (Password-Based Key Derivation Function 2) turns a password and salt into calculated bytes.
+ * HMAC-SHA256 is the calculation PBKDF2 repeats internally: HMAC combines a secret key with a
+ * message using the SHA-256 hash function. Here, the password supplies that key.
+ * SHA-256 is the underlying hash function; HMAC-SHA256 uses it, and PBKDF2 repeatedly uses HMAC-SHA256.
+ * Iterations are repeated calculation steps; 210,000 steps make each password guess take more work.
+ * A salt is random data generated for each new hash. Its 16 bytes (128 bits) help make identical
+ * passwords produce different hashes. The salt is stored with the hash and does not need to be secret.
+ * The 256-bit output is the calculated hash we store, not a limit on the password's length.
+ *
  * Stores a password's calculated hash instead of the password itself. PBKDF2 deliberately takes
  * work to calculate, slowing down attempts to guess passwords if stored hashes are stolen.
  * Login repeats the calculation with the supplied password and compares the results.
