@@ -11,23 +11,26 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /**
- * Uses PBKDF2 with HMAC-SHA256: new hashes use 210,000 iterations, a 16-byte random salt,
- * and a 256-bit (32-byte) output.
+ * Definitions:
+ * - Hash: a calculated value with no decryption step to recover the original password.
+ * - SHA-256: the underlying hash function.
+ * - HMAC-SHA256: uses SHA-256 to calculate a result from a secret key and a message.
+ * - Key: the secret input that controls the HMAC calculation; here, it comes from the password.
+ * - Message: a separate input from the password. In this PBKDF2 calculation, the password is
+ *   HMAC's KEY, while its MESSAGE is initially the salt plus a block number. Later iterations
+ *   use the previous calculation's result as the message, keeping the password as the key.
+ * - PBKDF2 (Password-Based Key Derivation Function 2): repeatedly applies a calculation such as
+ *   HMAC-SHA256 and combines its results to derive bytes from a password and salt.
+ * - Salt: random, non-secret data that makes identical passwords normally produce different hashes.
+ * - Iterations: repeated calculation steps that make password guessing more expensive.
+ * These are cryptographic algorithms and inputs, not network protocols.
  *
- * PBKDF2 is the password-hashing algorithm it uses.
- * PBKDF2 (Password-Based Key Derivation Function 2) turns a password and salt into calculated bytes.
- * HMAC-SHA256 is the calculation PBKDF2 repeats internally: HMAC combines a secret key with a
- * message using the SHA-256 hash function. Here, the password supplies that key.
- * SHA-256 is the underlying hash function; HMAC-SHA256 uses it, and PBKDF2 repeatedly uses HMAC-SHA256.
- * Iterations are repeated calculation steps; 210,000 steps make each password guess take more work.
- * A salt is random data generated for each new hash. Its 16 bytes (128 bits) help make identical
- * passwords produce different hashes. The salt is stored with the hash and does not need to be secret.
- * The 256-bit output is the calculated hash we store, not a limit on the password's length.
- *
- * Stores a password's calculated hash instead of the password itself. PBKDF2 deliberately takes
- * work to calculate, slowing down attempts to guess passwords if stored hashes are stolen.
- * Login repeats the calculation with the supplied password and compares the results.
- * Hashing is one-way: there is no decryption step to recover the original password.
+ * How this class uses them:
+ * hash() generates a fresh 16-byte salt. derive() uses Java's PBKDF2WithHmacSHA256 implementation,
+ * with the password as the HMAC key, 210,000 iterations, and a 256-bit (32-byte) output.
+ * We store the algorithm name, iteration count, salt, and result instead of the password.
+ * verify() repeats the calculation using the supplied password and stored settings, then compares
+ * the results. It reuses the salt, so the correct password produces the same hash.
  */
 @Component
 public final class PasswordHasher {
